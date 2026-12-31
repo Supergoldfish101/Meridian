@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="application-name" content="MERIDIAN">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MERIDIAN · Rotator Control</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+<style>
+:root{
+  --bg:#0d0f12; --panel:#15181d; --panel2:#1b1f26; --inset:#0a0c0f;
+  --line:#262c35; --line2:#333b47;
+  --ink:#dde2ea; --ink2:#98a2b1; --ink3:#5f6a79;
+  --amber:#f0a63c; --amber2:#ffc46b; --amber-dim:rgba(240,166,60,.14);
+  --green:#3ecf8e; --red:#e5484d; --red2:#ff6b6e; --blue:#5aa9e6;
+  --mono:"Cascadia Mono","Consolas","SF Mono",ui-monospace,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;
+  line-height:1.45;min-height:100vh;display:flex;flex-direction:column;
+  font-variant-numeric:tabular-nums}
+::selection{background:var(--amber-dim)}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+a{color:var(--amber);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:16px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));height:52px;
+  background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand .mark{width:26px;height:26px;flex:none}
+.brand .name{font-weight:700;letter-spacing:.24em;font-size:15px}
+.brand .subt{color:var(--ink3);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  border-left:1px solid var(--line2);padding-left:10px;margin-left:2px}
+nav{display:flex;gap:2px;margin-left:8px}
+nav button{background:none;border:none;color:var(--ink2);font-size:11.5px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;padding:0 12px;height:52px;position:relative}
+nav button:hover{color:var(--ink)}
+nav button.act{color:var(--ink)}
+nav button.act::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--amber)}
+.hstat{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--ink2)}
+.hstat .ip{font-family:var(--mono);font-size:11px}
+.cschip{border:1px solid var(--line2);border-radius:5px;padding:3px 9px;color:var(--amber);
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.08em}
+#linkDot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 6px rgba(229,72,77,.7)}
+#linkDot.on{background:var(--green);box-shadow:0 0 6px rgba(62,207,142,.7)}
+#rssiSvg rect{fill:var(--line2)}
+#rssiSvg rect.on{fill:var(--green)}
+.rssi-db{min-width:27px;margin-left:-7px;font-family:var(--mono);font-size:9.5px;color:var(--ink3);text-align:right}
+.nav-toggle{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  background:none;border:1px solid var(--line2);border-radius:7px;color:var(--ink2)}
+.nav-toggle:hover{color:var(--ink);border-color:var(--ink3)}
+.nav-toggle:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.nav-toggle svg{transition:transform .16s ease}
+body.nav-collapsed nav{display:none}
+body.nav-collapsed .nav-toggle svg{transform:rotate(180deg)}
+
+#demoBar{display:none;background:var(--amber-dim);border-bottom:1px solid color-mix(in srgb,var(--amber) 30%,transparent);
+  color:var(--amber2);text-align:center;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;text-transform:uppercase}
+body.sim #demoBar{display:block}
+
+/* ---------- layout ---------- */
+main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:14px}
+section.view{display:none}
+section.view.act{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h2 .spacer{flex:1}
+.ctrl-grid{display:grid;grid-template-columns:minmax(400px,1.25fr) minmax(300px,1fr);gap:12px;align-items:stretch}
+.ctrl-grid>.card{height:100%;display:flex;flex-direction:column}
+.rcol{display:flex;flex-direction:column;gap:12px;height:100%}
+
+/* ---------- dial ---------- */
+#dialWrap{max-width:520px;width:100%;margin:auto;flex:1;display:flex;align-items:center}
+#dial{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
+.stchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);
+  border-radius:6px;padding:4px 11px;font-size:11px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink2)}
+.stchip i{width:7px;height:7px;border-radius:50%;background:var(--ink3);flex:none}
+.stchip.idle{color:var(--green);border-color:rgba(62,207,142,.45)}
+.stchip.idle i{background:var(--green)}
+.stchip.move{color:var(--amber2);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.stchip.move i{background:var(--amber);animation:blink 1s steps(2) infinite}
+.stchip.fault{color:var(--red2);border-color:rgba(229,72,77,.5)}
+.stchip.fault i{background:var(--red)}
+.stchip.locked{color:var(--amber2);border-color:rgba(240,166,60,.5)}
+.stchip.locked i{background:var(--amber)}
+.stchip.head{color:var(--green);border-color:rgba(62,207,142,.45)}
+.stchip.head i{background:var(--green)}
+.stchip.head.wait{color:var(--ink2);border-color:var(--line2)}
+.stchip.head.wait i{background:var(--ink3)}
+@keyframes blink{50%{opacity:.25}}
+#ovlBadge{display:none;border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--amber2);
+  border-radius:6px;padding:4px 9px;font-size:10px;font-weight:700;letter-spacing:.12em}
+#ovlBadge.on{display:inline-block}
+
+.travel{margin-top:12px}
+.travel .lbl{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.travel .lbl b{font-family:var(--mono);color:var(--ink2);font-weight:500;letter-spacing:0}
+.tbar{position:relative;height:10px;background:var(--inset);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+#travFill{position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--amber) 40%,#1a1d22),var(--amber))}
+#ovlZone{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,
+  color-mix(in srgb,var(--amber) 25%,transparent) 0 4px,transparent 4px 8px);
+  border-left:1px solid color-mix(in srgb,var(--amber) 40%,transparent)}
+#ovlZoneL{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(45deg,
+  color-mix(in srgb,var(--amber) 25%,transparent) 0 4px,transparent 4px 8px);
+  border-right:1px solid color-mix(in srgb,var(--amber) 40%,transparent)}
+#travKnob{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px;
+  box-shadow:0 0 4px rgba(0,0,0,.8);margin-left:-1px}
+.ant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:7px}
+.ant-grid .btn.on{background:var(--amber);border-color:var(--amber);color:#1a1208}
+#auxSection h2{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+/* accent-following SVG parts */
+#dial .accF{fill:var(--amber)}
+#dial .accS{stroke:var(--amber)}
+#dial .lcd{fill:var(--amber)}
+.brand .mark circle{stroke:var(--amber)}
+.brand .mark path:nth-of-type(1){fill:var(--amber)}
+/* hotkey badges */
+.hk{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  padding:0 4px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;
+  font-family:var(--mono);font-size:9.5px;font-weight:400;color:var(--ink3);
+  background:var(--inset);letter-spacing:0;text-transform:none}
+@media(hover:none){.hk{display:none}}
+.pre .hk{position:absolute;top:-7px;left:-7px}
+/* theme swatches */
+#themeRow{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.themeb::before{content:"";width:11px;height:11px;border-radius:50%;flex:none;
+  background:var(--sw,#f0a63c);box-shadow:0 0 5px var(--sw,#f0a63c)}
+.themeb.on{border-color:var(--amber);color:var(--ink)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;
+  font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  padding:0 14px;height:40px;transition:border-color .12s,background .12s;user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:var(--ink3)}
+.btn:active{background:var(--inset)}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#181206}
+.btn.primary:hover{background:var(--amber2);border-color:var(--amber2)}
+.btn.danger{background:#3d1519;border-color:#7e2a2f;color:var(--red2)}
+.btn.danger:hover{border-color:var(--red);background:#4a191e}
+.btn.locked{background:#352817;border-color:var(--amber);color:var(--amber2)}
+.btn.hold.on{border-color:var(--amber);color:var(--amber2);background:var(--amber-dim)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{flex:none}
+
+/* ---------- target card ---------- */
+.tgt-row{display:flex;gap:8px}
+.tgt-in{flex:1;display:flex;align-items:center;background:var(--inset);border:1px solid var(--line2);
+  border-radius:8px;padding:0 12px;height:46px}
+.tgt-in input{flex:1;background:none;border:none;outline:none;color:var(--ink);
+  font-family:var(--mono);font-size:24px;font-weight:600;width:60px}
+.tgt-in span{color:var(--ink3);font-size:18px;font-family:var(--mono)}
+.tgt-in:focus-within{border-color:var(--amber)}
+#goBtn{height:46px;min-width:72px}
+#lockBtn{height:46px;min-width:82px;padding-inline:12px;font-size:11px}
+.jog-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.jog-row .btn{height:48px}
+#stopBtn{font-size:13px;letter-spacing:.14em}
+body.moving #stopBtn{box-shadow:0 0 0 1px var(--red),0 0 14px rgba(229,72,77,.35);color:#fff}
+.mini-row{display:flex;gap:8px;margin-top:10px}
+.mini-row .btn{height:34px;font-size:11px;flex:1}
+
+/* ---------- presets ---------- */
+.pre-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pre{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:3px 6px;
+  height:48px;display:flex;flex-direction:column;justify-content:center;
+  text-align:center;cursor:pointer;position:relative;transition:border-color .12s}
+.pre:hover{border-color:var(--amber)}
+.pre .n{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pre .d{font-family:var(--mono);font-size:16px;color:var(--ink);margin-top:1px}
+.pre .x{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;
+  background:var(--red);color:#fff;border:none;font-size:11px;line-height:1}
+body.preedit .pre .x{display:block}
+.pre.add{border-style:dashed;color:var(--ink3);display:none}
+body.preedit .pre.add{display:flex}
+.pre.add .d{color:var(--ink3);font-size:20px}
+#preEditor{display:none;gap:8px;margin-bottom:10px}
+#preEditor.on{display:flex}
+#preEditor input{background:var(--inset);border:1px solid var(--line2);border-radius:7px;
+  color:var(--ink);padding:7px 10px;font-size:13px;min-width:0}
+#preEditor .nm{flex:1.4}#preEditor .dg{flex:1;font-family:var(--mono)}
+.editlink{background:none;border:none;color:var(--ink3);font-size:10px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;padding:2px 4px}
+.editlink:hover,.editlink.on{color:var(--amber)}
+
+/* ---------- dx calc ---------- */
+.dx-row{display:flex;gap:10px}
+.dx-row input{flex:1;background:var(--inset);border:1px solid var(--line2);border-radius:8px;
+  color:var(--ink);padding:0 12px;height:40px;font-family:var(--mono);font-size:15px;
+  text-transform:uppercase;min-width:0}
+.dx-row input:focus{outline:none;border-color:var(--amber)}
+#dxOut{margin-top:12px;display:none}
+#dxOut.on{display:block}
+.dx-stats{display:flex;gap:18px;font-family:var(--mono);font-size:13px;color:var(--ink2);
+  padding:10px 12px;background:var(--inset);border-radius:8px;border:1px solid var(--line);flex-wrap:wrap}
+.dx-stats b{color:var(--ink);font-weight:600}
+.dx-go{display:flex;gap:10px;margin-top:10px}
+.dx-go .btn{flex:1;height:36px;font-size:11px}
+.hint{font-size:11.5px;color:var(--ink3);margin-top:8px}
+
+/* ---------- aux ---------- */
+.aux-row{display:flex;align-items:center;justify-content:space-between;padding:9px 2px;
+  border-bottom:1px solid var(--line)}
+.aux-row:last-child{border-bottom:none}
+.aux-row .nm{font-size:13px;color:var(--ink)}
+.sw{position:relative;width:40px;height:22px;background:var(--inset);border:1px solid var(--line2);
+  border-radius:11px;transition:background .15s,border-color .15s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:var(--ink3);transition:left .15s,background .15s}
+.sw.on{background:var(--amber-dim);border-color:var(--amber)}
+.sw.on::after{left:20px;background:var(--amber)}
+
+/* ---------- settings/forms ---------- */
+.set-grid{columns:2;column-gap:12px}
+.set-grid>.card{break-inside:avoid;margin-bottom:12px}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.frm .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+#pinStatus{float:right;color:var(--ink3)}
+#pinStatus.on{color:var(--green)}
+.fld input,.fld select{background:var(--inset);border:1px solid var(--line2);border-radius:7px;
+  color:var(--ink);padding:8px 10px;font-size:13px;width:100%}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--amber)}
+.fld input[type=number]{font-family:var(--mono)}
+.chkrow{display:flex;align-items:center;gap:9px;padding:4px 0;cursor:pointer;font-size:13px;color:var(--ink2)}
+.chkrow input:not([type=checkbox]){background:var(--inset);border:1px solid var(--line2);
+  border-radius:7px;color:var(--ink);padding:7px 10px;font-size:13px;min-width:0}
+.chkrow input:not([type=checkbox]):focus{outline:none;border-color:var(--amber)}
+.savebar{grid-column:1/-1;display:flex;gap:10px;margin-top:6px;align-items:center}
+.savebar .note{font-size:11px;color:var(--ink3)}
+.btn.sm{height:32px;font-size:11px;padding:0 14px}
+#scanList{grid-column:1/-1;display:none;flex-direction:column;gap:4px;max-height:180px;overflow:auto;
+  background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:6px}
+#scanList.on{display:flex}
+#scanList button{display:flex;justify-content:space-between;background:none;border:none;
+  color:var(--ink2);padding:6px 9px;border-radius:5px;font-size:12.5px;text-align:left}
+#scanList button:hover{background:var(--panel2);color:var(--ink)}
+#scanList .db{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.calraw{display:flex;gap:14px;font-family:var(--mono);font-size:13px;background:var(--inset);
+  border:1px solid var(--line);border-radius:8px;padding:10px 12px;grid-column:1/-1;flex-wrap:wrap}
+.calraw b{color:var(--amber2);font-weight:600}
+.calraw span{color:var(--ink3)}
+.warnbox{grid-column:1/-1;border:1px solid rgba(229,72,77,.4);background:rgba(229,72,77,.07);
+  border-radius:8px;padding:10px 12px;font-size:12px;color:var(--ink2)}
+progress{width:100%;height:8px;accent-color:var(--amber)}
+
+/* ---------- diagnostics ---------- */
+.diag-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.diag-grid>.card{height:100%}
+table.kv{width:100%;border-collapse:collapse;font-size:12.5px}
+table.kv td{padding:6px 4px;border-bottom:1px solid var(--line)}
+table.kv td:first-child{color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;width:45%}
+table.kv td:last-child{font-family:var(--mono);color:var(--ink)}
+#evtLog{font-family:var(--mono);font-size:11.5px;background:var(--inset);border:1px solid var(--line);
+  border-radius:8px;padding:10px;height:280px;overflow:auto;color:var(--ink2);line-height:1.7}
+#evtLog .ts{color:var(--ink3);margin-right:8px}
+.kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;
+  padding:0 6px;font-family:var(--mono);font-size:11px;background:var(--panel2);margin-right:4px}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:9px;
+  vertical-align:middle;box-shadow:0 0 5px currentColor}
+
+/* ---------- wiring ---------- */
+.wire-wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.wire-wrap h3{font-size:14px;color:var(--ink);margin-bottom:8px}
+.wire-wrap p,.wire-wrap li{font-size:13px;color:var(--ink2)}
+.wire-wrap ol,.wire-wrap ul{padding-left:22px;display:flex;flex-direction:column;gap:5px}
+.wire-wrap table{width:100%;border-collapse:collapse;font-size:12.5px}
+.wire-wrap th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3);padding:7px 8px;border-bottom:1px solid var(--line2)}
+.wire-wrap td{padding:7px 8px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+.wire-wrap td:first-child{font-family:var(--mono);color:var(--ink);white-space:nowrap}
+.diagram{overflow-x:auto;background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:8px}
+.diagram svg{display:block;min-width:700px;width:100%;height:auto}
+.callout{border-left:3px solid var(--amber);background:var(--amber-dim);border-radius:0 8px 8px 0;
+  padding:10px 14px;font-size:12.5px;color:var(--ink2)}
+.callout.red{border-left-color:var(--red);background:rgba(229,72,77,.08)}
+.callout b{color:var(--ink)}
+
+/* ---------- toasts / modal / footer ---------- */
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--ink3);
+  border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--ink);min-width:220px;max-width:340px;
+  box-shadow:0 6px 20px rgba(0,0,0,.5);animation:tin .18s ease-out}
+.toast.ok{border-left-color:var(--green)}
+.toast.err{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--amber)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+#offline{position:fixed;inset:0;background:rgba(10,12,15,.72);backdrop-filter:blur(2px);z-index:150;
+  display:none;align-items:center;justify-content:center}
+#offline.on{display:flex}
+#offline .box{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:26px 34px;
+  text-align:center}
+#offline .box .t{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--red2);font-weight:700}
+#offline .box .s{font-size:12px;color:var(--ink3);margin-top:6px}
+#pinModal{position:fixed;inset:0;background:rgba(10,12,15,.8);z-index:300;display:none;
+  align-items:center;justify-content:center}
+#pinModal.on{display:flex}
+#pinModal .box{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:24px;width:300px}
+#pinModal input{width:100%;background:var(--inset);border:1px solid var(--line2);border-radius:8px;
+  color:var(--ink);padding:10px 12px;font-family:var(--mono);font-size:18px;text-align:center;
+  letter-spacing:.3em;margin:14px 0}
+footer{border-top:1px solid var(--line);background:var(--panel);padding:8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;
+  align-items:center;gap:16px;font-size:11px;color:var(--ink3)}
+footer .cp{letter-spacing:.04em}
+footer .right{margin-left:auto;font-family:var(--mono);display:flex;gap:16px}
+
+@media(max-width:900px){
+  .ctrl-grid,.diag-grid{grid-template-columns:1fr}
+  .ctrl-grid>.card{height:auto}
+  .set-grid{columns:1}
+  header{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));gap:8px;flex-wrap:wrap;height:auto;min-height:52px}
+  .brand .subt{display:none}
+  nav{order:3;width:100%;justify-content:space-around;border-top:1px solid var(--line);margin-left:0}
+  nav button{height:42px;padding:0 7px;font-size:11px}
+  .hstat .ip{display:none}
+  main{padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  .card{padding:12px}
+  .ctrl-grid,.rcol,.wire-wrap{gap:8px}
+  .jog-row .btn{height:50px}
+  .pre{height:50px}
+  footer{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));gap:8px;flex-wrap:wrap}
+  footer>span:nth-child(2){display:none}
+  footer .right{gap:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <circle cx="13" cy="13" r="11.5" stroke="#f0a63c" stroke-width="1.6"/>
+      <path d="M13 3.5 L15.4 13 L13 22.5 L10.6 13 Z" fill="#f0a63c"/>
+      <path d="M3.5 13 L13 10.6 L22.5 13 L13 15.4 Z" fill="#5f6a79"/>
+      <circle cx="13" cy="13" r="2" fill="#0d0f12"/>
+    </svg>
+    <span class="name">MERIDIAN</span>
+    <span class="subt">G-450ADC Rotator Control</span>
+  </div>
+  <nav id="tabs">
+    <button data-v="control" class="act">Control</button>
+    <button data-v="wiring">Wiring</button>
+    <button data-v="settings">Settings</button>
+    <button data-v="diag">Diagnostics</button>
+    <button data-v="help">Help</button>
+  </nav>
+  <div class="hstat">
+    <span class="cschip" id="csChip">·····</span>
+    <svg id="rssiSvg" width="18" height="13" viewBox="0 0 18 13" aria-label="wifi signal">
+      <rect x="0"  y="9" width="3" height="4" rx="1"/>
+      <rect x="5"  y="6" width="3" height="7" rx="1"/>
+      <rect x="10" y="3" width="3" height="10" rx="1"/>
+      <rect x="15" y="0" width="3" height="13" rx="1"/>
+    </svg>
+    <span class="rssi-db" id="rssiLbl">—</span>
+    <span class="ip" id="ipLbl">—</span>
+    <span id="linkDot" title="link"></span>
+  </div>
+  <button class="nav-toggle" id="navToggle" aria-label="Collapse menu" aria-controls="tabs" aria-expanded="true" title="Collapse menu">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 10.5 8 5.5l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</header>
+<div id="demoBar">Demo mode — simulated rotator · no hardware connected</div>
+
+<main>
+
+<!-- ================= CONTROL ================= -->
+<section class="view act" id="view-control">
+  <div class="ctrl-grid">
+    <div class="card">
+      <h2>Azimuth
+        <span class="spacer"></span>
+        <span id="ovlBadge">Overlap</span>
+        <span class="stchip" id="stChip"><i></i><span id="stTxt">Offline</span></span>
+        <span class="stchip head wait" id="headChip" style="display:none"><i></i><span id="headTxt">Shack box</span></span>
+      </h2>
+      <div id="dialWrap">
+        <svg id="dial" viewBox="0 0 440 440" role="img" aria-label="azimuth compass dial"></svg>
+      </div>
+      <div class="travel">
+        <div class="lbl"><span>Rotator travel</span><b id="travTxt">— / 450°</b></div>
+        <div class="tbar"><div id="travFill"></div><div id="ovlZoneL"></div><div id="ovlZone"></div><div id="travKnob"></div></div>
+      </div>
+    </div>
+
+    <div class="rcol">
+      <div class="card">
+        <h2>Rotate</h2>
+        <div class="tgt-row">
+          <div class="tgt-in"><input id="tgtIn" inputmode="numeric" maxlength="5" placeholder="---" title="Requested compass heading in degrees, where 0° is north. Default: blank; enter a heading and press Go."><span>°</span><span class="hk" style="margin-left:10px">G</span></div>
+          <button class="btn primary" id="goBtn">Go</button>
+          <button class="btn" id="lockBtn" title="Lock or unlock motor control. STOP remains available while locked.">Lock</button>
+        </div>
+        <div class="jog-row">
+          <button class="btn hold" id="ccwBtn" title="hold to jog counter-clockwise">
+            <span class="hk">←</span>
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2.5 3.5A6 6 0 1 1 1.5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.2 0.8v3h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            CCW</button>
+          <button class="btn danger" id="stopBtn" title="Immediately stop automatic rotation or jogging. STOP remains available while motor control is locked.">Stop <span class="hk">ESC</span></button>
+          <button class="btn hold" id="cwBtn" title="hold to jog clockwise">CW
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M12.5 3.5A6 6 0 1 0 13.5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.8 0.8v3h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="hk">→</span>
+          </button>
+        </div>
+        <div class="mini-row" id="secondaryActions" style="display:none">
+          <button class="btn" id="parkBtn" style="display:none">Park <span class="hk">P</span></button>
+          <button class="btn" id="clearBtn" style="display:none">Clear fault</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Presets<span class="spacer"></span><button class="editlink" id="preEdit">Edit</button></h2>
+        <div id="preEditor">
+          <input class="nm" id="preNm" placeholder="Name" maxlength="10" title="Name for a saved heading preset, up to 10 characters. Default for a new preset: blank.">
+          <input class="dg" id="preDg" placeholder="°" inputmode="numeric" maxlength="3" style="width:64px" title="Compass heading saved with this preset. Default for a new preset: the current displayed heading, rounded to a whole degree.">
+          <button class="btn sm primary" id="preSave">Save</button>
+        </div>
+        <div class="pre-grid" id="preGrid"></div>
+        <div class="hint" id="preHint" style="display:none">No presets yet — press EDIT to add headings.</div>
+      </div>
+
+      <div class="card">
+        <h2>DX bearing</h2>
+        <div class="dx-row">
+          <input id="dxGrid" placeholder="GRID · e.g. FN31" maxlength="6" spellcheck="false" title="Destination Maidenhead locator used for distance and short/long-path bearings. Default: blank. Enter 4 or 6 characters.">
+          <button class="btn" id="dxCalc">Calc</button>
+        </div>
+        <div id="dxOut">
+          <div class="dx-stats">
+            <span>DIST <b id="dxDist">—</b></span>
+            <span>SP <b id="dxSp">—</b></span>
+            <span>LP <b id="dxLp">—</b></span>
+          </div>
+          <div class="dx-go">
+            <button class="btn" id="goSp">Rotate short path</button>
+            <button class="btn" id="goLp">Rotate long path</button>
+          </div>
+        </div>
+        <div class="hint" id="dxHome">Home grid not set — add it in Settings → Station.</div>
+      </div>
+
+      <div class="card" id="antCard">
+        <h2>Antenna switch</h2>
+        <div class="ant-grid" id="antGrid"></div>
+        <div id="auxSection" style="display:none">
+          <h2>Accessories</h2>
+          <div class="ant-grid" id="auxRows"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WIRING ================= -->
+<section class="view" id="view-wiring">
+  <div class="wire-wrap">
+    <div class="card">
+      <h3>How this controller works</h3>
+      <p>MERIDIAN lives at the tower (typically the garage). It drives the motor, reads the
+      feedback pot, and serves this dashboard. The stock <b>Yaesu G-450ADC</b> is a 4-wire
+      rotator: pins <b>4 and 5</b> are a permanent-magnet DC motor, pins <b>2 and 3</b> are a
+      ~500&nbsp;Ω pot wired as a 2-wire rheostat. Pin 1 is unused.</p>
+      <p style="margin-top:8px">The motor has only two leads. Reversing it means reversing
+      polarity on that pair — so CH1 and CH2 are wired as an <b>H-bridge</b>, not as
+      “direction + power”. 24&nbsp;V+ lands on <b>both NO</b>, 24&nbsp;V− on <b>both NC</b>,
+      and each COM goes to one armature lead. That 24&nbsp;V− on the NC terminals
+      <b>is</b> the return path. There is no third motor wire, and no extra DPDT relay.</p>
+      <p style="margin-top:8px">CH3–CH6 can be a 4-port antenna switch, CH3/CH4 can select
+      a 2-port switch with two accessories, or CH3 alone can operate a Form C A/B selector with
+      three accessories on CH4–CH6. Choose the profile in Settings → Hardware.</p>
+      <p style="margin-top:8px">Two install paths: <b>Standalone</b> (default) replaces the
+      factory box — you rotate from this dashboard. <b>Factory box</b> is optional: keep the
+      G-450ADC box in the shack for LEFT/RIGHT buttons, with a second ESP translating
+      it over Wi-Fi. There is <b>no rotator cable from shack to garage</b>. See
+      <b>Optional: keep the Yaesu box</b> below.</p>
+    </div>
+
+    <div class="card">
+      <h3>What you need</h3>
+      <table>
+        <tr><th>Item</th><th>Notes</th></tr>
+        <tr><td>Waveshare ESP32-S3-Relay-6CH</td><td>Relay contacts rated 10 A / 30 V DC — ample margin.</td></tr>
+        <tr><td>24 V DC supply (motor + board)</td><td>G-450ADC motor is ~20–22 V DC (Yaesu spec). Use a <b>24 V DC</b> supply, fused 3–5 A. The Waveshare takes 7–36 V on VIN so this rail powers the board too. A 13.8 V shack supply will turn the motor but slower and with less torque — don't use it as the motor PSU.</td></tr>
+        <tr><td>External load supply (if required)</td><td>Match the antenna selector or accessory specification and keep it <b>separate</b> from the 24 V motor rail. Fuse each external circuit appropriately.</td></tr>
+        <tr><td>Antenna switch</td><td>A 2- or 4-port voltage-to-select switch, or a Form C A/B selector such as the DX Engineering A/B switch. Antenna selections are exclusive.</td></tr>
+        <tr><td>Inline fuse, 3–5 A</td><td>In the motor V+ feed, close to the 24 V supply. Backstop if a relay contact ever welds across + and −.</td></tr>
+        <tr><td>1 × 470 Ω resistor (¼ W)</td><td>In series with 3.3 V into the 2-wire pot (rheostat). Limits current when resistance is low.</td></tr>
+        <tr><td>1 × 1 kΩ resistor + 1 × 100 nF capacitor</td><td>1 kΩ from pin 2 into IO4. 100 nF from IO4 to GND on the ADC side of the resistor, directly at the board header.</td></tr>
+        <tr><td>4-conductor rotator cable</td><td>G-450ADC uses pins 2, 3, 4 and 5 only. 18 AWG for the two motor wires on long runs; 22 AWG is fine for the pot pair.</td></tr>
+        <tr><td>Snap-on ferrites</td><td>Several turns of the rotator cable and DC leads through mix-31 ferrites at both ends — keeps RF out of the ADC.</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Motor H-bridge (CH1 + CH2)</h3>
+      <p>Each channel is a Form C (SPDT) relay. NO is the high side, NC is the low side,
+      COM is the motor lead. Relays are drawn <b>de-energised</b>: COM rests on NC, so both
+      armature leads sit at 24&nbsp;V− and the motor is shorted (dynamic brake).</p>
+      <div class="diagram">
+      <svg id="dgBridge" viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg" font-family="Consolas,Menlo,monospace" role="img" aria-label="Motor H-bridge: CH1 and CH2 relay contacts at rest">
+        <style>
+          #dgBridge .blk{fill:#15181d;stroke:#333b47}
+          #dgBridge .term{fill:#0a0c0f;stroke:#4a5464}
+          #dgBridge .ttl{fill:#dde2ea;font-size:15px;font-weight:bold;letter-spacing:1px}
+          #dgBridge .lbl{fill:#dde2ea;font-size:13px}
+          #dgBridge .sm{fill:#98a2b1;font-size:12px}
+          #dgBridge .w{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+        </style>
+        <text class="ttl" x="24" y="28">MOTOR H-BRIDGE</text>
+        <text class="sm" x="170" y="28">shown at rest: both relays off, COM touching NC</text>
+
+        <path class="w" stroke="#e5484d" d="M90 62 H560"/>
+        <text x="24" y="67" fill="#ff6b6e" font-size="14">24 V+</text>
+        <path class="w" stroke="#98a2b1" d="M90 296 H560"/>
+        <text x="24" y="301" fill="#98a2b1" font-size="14">24 V−</text>
+
+        <!-- CH1 -->
+        <path class="w" stroke="#e5484d" d="M180 62 V90"/>
+        <rect class="term" x="150" y="90" width="60" height="26"/><text class="lbl" x="180" y="108" text-anchor="middle">NO</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 5" d="M180 116 V166"/>
+        <rect class="term" x="150" y="166" width="60" height="26"/><text class="lbl" x="180" y="184" text-anchor="middle">COM</text>
+        <path class="w" stroke="#dde2ea" d="M180 192 V242"/>
+        <rect class="term" x="150" y="242" width="60" height="26"/><text class="lbl" x="180" y="260" text-anchor="middle">NC</text>
+        <path class="w" stroke="#98a2b1" d="M180 268 V296"/>
+        <text class="lbl" x="222" y="103">CH1</text><text class="sm" x="222" y="119">on = CW</text>
+
+        <!-- CH2 -->
+        <path class="w" stroke="#e5484d" d="M470 62 V90"/>
+        <rect class="term" x="440" y="90" width="60" height="26"/><text class="lbl" x="470" y="108" text-anchor="middle">NO</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 5" d="M470 116 V166"/>
+        <rect class="term" x="440" y="166" width="60" height="26"/><text class="lbl" x="470" y="184" text-anchor="middle">COM</text>
+        <path class="w" stroke="#dde2ea" d="M470 192 V242"/>
+        <rect class="term" x="440" y="242" width="60" height="26"/><text class="lbl" x="470" y="260" text-anchor="middle">NC</text>
+        <path class="w" stroke="#98a2b1" d="M470 268 V296"/>
+        <text class="lbl" x="512" y="103">CH2</text><text class="sm" x="512" y="119">on = CCW</text>
+
+        <!-- motor -->
+        <path class="w" stroke="#5aa9e6" d="M210 179 H280"/>
+        <path class="w" stroke="#f0a63c" d="M370 179 H440"/>
+        <rect class="blk" x="280" y="160" width="90" height="38" rx="8"/>
+        <text class="lbl" x="325" y="184" text-anchor="middle">MOTOR</text>
+        <text x="245" y="170" fill="#5aa9e6" font-size="13" text-anchor="middle">pin 4</text>
+        <text x="405" y="170" fill="#f0a63c" font-size="13" text-anchor="middle">pin 5</text>
+
+        <rect class="blk" x="620" y="48" width="336" height="262" rx="10"/>
+        <text class="ttl" x="642" y="78">RELAY STATES</text>
+        <text class="lbl" x="642" y="110">Stopped: both off</text>
+        <text class="sm" x="642" y="128">pin 4 = −   pin 5 = −   (braked)</text>
+        <text class="lbl" x="642" y="160">Clockwise: CH1 on, CH2 off</text>
+        <text class="sm" x="642" y="178">pin 4 = +   pin 5 = −</text>
+        <text class="lbl" x="642" y="210">Counter-clockwise: CH1 off, CH2 on</text>
+        <text class="sm" x="642" y="228">pin 4 = −   pin 5 = +</text>
+        <text class="sm" x="642" y="264">Never both on. The firmware releases</text>
+        <text class="sm" x="642" y="282">both and waits before it reverses.</text>
+      </svg>
+      </div>
+      <p class="hint">Form C contacts are break-before-make, so throwing one half cannot short
+      24&nbsp;V+ to 24&nbsp;V− through that relay. The only +/− path is through the motor.
+      Firmware still drops <b>both</b> halves and waits (contact settle 150&nbsp;ms, reverse
+      dead-time 600&nbsp;ms) so the armature is never driven backwards under load. The 3–5&nbsp;A
+      fuse is the backstop if a contact welds. Do <b>not</b> jumper CH2 NO to CH1 COM.</p>
+    </div>
+
+    <div class="card">
+      <h3>Connection diagram</h3>
+      <div class="diagram">
+      <svg id="dgConn" viewBox="0 0 1000 690" xmlns="http://www.w3.org/2000/svg" font-family="Consolas,Menlo,monospace" role="img" aria-label="Connection diagram: 24 volt supply, relay board and Yaesu G-450ADC">
+        <style>
+          #dgConn .blk{fill:#15181d;stroke:#333b47}
+          #dgConn .term{fill:#0a0c0f;stroke:#4a5464}
+          #dgConn .sym{fill:#0a0c0f;stroke:#dde2ea;stroke-width:1.6}
+          #dgConn .ttl{fill:#dde2ea;font-size:15px;font-weight:bold;letter-spacing:1px}
+          #dgConn .lbl{fill:#dde2ea;font-size:13px}
+          #dgConn .sm{fill:#98a2b1;font-size:12px}
+          #dgConn .w{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+        </style>
+
+        <!-- supply -->
+        <rect class="blk" x="20" y="60" width="160" height="330" rx="10"/>
+        <text class="ttl" x="36" y="212">24 V DC</text>
+        <text class="ttl" x="36" y="232">SUPPLY</text>
+        <text class="sm" x="36" y="252">motor + board</text>
+        <rect class="term" x="136" y="92" width="44" height="26"/><text class="lbl" x="158" y="110" text-anchor="middle">+</text>
+        <rect class="term" x="136" y="337" width="44" height="26"/><text class="lbl" x="158" y="355" text-anchor="middle">−</text>
+
+        <!-- board -->
+        <rect class="blk" x="390" y="30" width="250" height="630" rx="10"/>
+        <text class="ttl" x="515" y="58" text-anchor="middle">RELAY BOARD</text>
+        <rect class="term" x="390" y="92" width="50" height="26"/><text class="lbl" x="415" y="110" text-anchor="middle">NO</text>
+        <rect class="term" x="390" y="132" width="50" height="26"/><text class="lbl" x="415" y="150" text-anchor="middle">NC</text>
+        <text class="lbl" x="515" y="124" text-anchor="middle">CH1</text><text class="sm" x="515" y="141" text-anchor="middle">CW relay</text>
+        <rect class="term" x="590" y="112" width="50" height="26"/><text class="lbl" x="615" y="130" text-anchor="middle">COM</text>
+
+        <rect class="term" x="390" y="192" width="50" height="26"/><text class="lbl" x="415" y="210" text-anchor="middle">NO</text>
+        <rect class="term" x="390" y="232" width="50" height="26"/><text class="lbl" x="415" y="250" text-anchor="middle">NC</text>
+        <text class="lbl" x="515" y="224" text-anchor="middle">CH2</text><text class="sm" x="515" y="241" text-anchor="middle">CCW relay</text>
+        <rect class="term" x="590" y="212" width="50" height="26"/><text class="lbl" x="615" y="230" text-anchor="middle">COM</text>
+
+        <rect class="term" x="390" y="297" width="50" height="26"/><text class="lbl" x="415" y="315" text-anchor="middle">VIN+</text>
+        <rect class="term" x="390" y="337" width="50" height="26"/><text class="lbl" x="415" y="355" text-anchor="middle">VIN−</text>
+        <text class="sm" x="450" y="334">board power</text>
+
+        <rect class="term" x="590" y="367" width="50" height="26"/><text class="lbl" x="615" y="385" text-anchor="middle">3V3</text>
+        <rect class="term" x="590" y="437" width="50" height="26"/><text class="lbl" x="615" y="455" text-anchor="middle">IO4</text>
+        <rect class="term" x="590" y="507" width="50" height="26"/><text class="lbl" x="615" y="525" text-anchor="middle">GND</text>
+        <text class="lbl" x="580" y="448" text-anchor="end">40-pin header</text><text class="sm" x="580" y="465" text-anchor="end">heading sensor</text>
+
+        <path d="M390 566 H640" stroke="#333b47"/>
+        <text class="lbl" x="515" y="600" text-anchor="middle">CH3 – CH6</text>
+        <text class="sm" x="515" y="619" text-anchor="middle">dry contacts, COM / NO / NC</text>
+
+        <!-- rotator -->
+        <rect class="blk" x="800" y="60" width="180" height="500" rx="10"/>
+        <text class="ttl" x="818" y="88">YAESU G-450ADC</text>
+        <rect class="term" x="800" y="112" width="54" height="26"/><text class="lbl" x="827" y="130" text-anchor="middle">pin 4</text><text class="sm" x="864" y="130">motor A</text>
+        <rect class="term" x="800" y="212" width="54" height="26"/><text class="lbl" x="827" y="230" text-anchor="middle">pin 5</text><text class="sm" x="864" y="230">motor B</text>
+        <rect class="term" x="800" y="437" width="54" height="26"/><text class="lbl" x="827" y="455" text-anchor="middle">pin 2</text><text class="sm" x="864" y="455">position pot</text>
+        <rect class="term" x="800" y="507" width="54" height="26"/><text class="lbl" x="827" y="525" text-anchor="middle">pin 3</text><text class="sm" x="864" y="525">pot return</text>
+        <text class="sm" x="818" y="330">pins 1 and 6:</text><text class="sm" x="818" y="347">not used</text>
+
+        <!-- loads -->
+        <rect class="blk" x="740" y="584" width="240" height="76" rx="10"/>
+        <text class="ttl" x="756" y="610">CONFIGURABLE LOADS</text>
+        <text class="sm" x="756" y="630">antenna switch, accessories</text>
+        <text class="sm" x="756" y="647">wire for the chosen profile</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 6" d="M640 622 H740"/>
+
+        <!-- 24 V+ -->
+        <path class="w" stroke="#e5484d" d="M180 105 H206 M246 105 H390"/>
+        <rect x="206" y="97" width="40" height="16" rx="8" fill="#0a0c0f" stroke="#e5484d" stroke-width="1.8"/>
+        <path d="M212 105 H240" stroke="#e5484d" stroke-width="1.8"/>
+        <text x="226" y="88" fill="#ff6b6e" font-size="13" text-anchor="middle">fuse 3–5 A</text>
+        <path class="w" stroke="#e5484d" d="M290 105 V310 M290 205 H332 A8 8 0 0 1 348 205 H390 M290 310 H332 A8 8 0 0 1 348 310 H390"/>
+        <circle cx="290" cy="105" r="4" fill="#e5484d"/><circle cx="290" cy="205" r="4" fill="#e5484d"/>
+        <text x="282" y="172" fill="#ff6b6e" font-size="13" text-anchor="end">24 V+</text>
+
+        <!-- 24 V- -->
+        <path class="w" stroke="#98a2b1" d="M180 350 H390 M340 350 V145 H390 M340 245 H390"/>
+        <circle cx="340" cy="350" r="4" fill="#98a2b1"/><circle cx="340" cy="245" r="4" fill="#98a2b1"/>
+        <text x="240" y="369" fill="#98a2b1" font-size="13" text-anchor="middle">24 V−</text>
+
+        <!-- motor -->
+        <path class="w" stroke="#5aa9e6" d="M640 125 H800"/>
+        <path class="w" stroke="#f0a63c" d="M640 225 H800"/>
+        <text x="720" y="115" fill="#5aa9e6" font-size="13" text-anchor="middle">CH1 COM → pin 4</text>
+        <text x="720" y="215" fill="#f0a63c" font-size="13" text-anchor="middle">CH2 COM → pin 5</text>
+
+        <!-- feedback -->
+        <path class="w" stroke="#3ecf8e" d="M640 380 H680 M726 380 H766 V450"/>
+        <rect class="sym" x="680" y="373" width="46" height="14"/>
+        <text x="703" y="364" fill="#3ecf8e" font-size="13" text-anchor="middle">470 Ω</text>
+        <path class="w" stroke="#dde2ea" d="M640 450 H690 M736 450 H800"/>
+        <rect class="sym" x="690" y="443" width="46" height="14"/>
+        <text x="713" y="434" fill="#dde2ea" font-size="13" text-anchor="middle">1 kΩ</text>
+        <circle cx="766" cy="450" r="4" fill="#3ecf8e"/>
+        <path class="w" stroke="#98a2b1" d="M640 520 H800"/>
+        <path stroke="#dde2ea" stroke-width="2" fill="none" d="M662 450 V481 M662 489 V520"/>
+        <path stroke="#dde2ea" stroke-width="2.6" d="M650 481 H674 M650 489 H674"/>
+        <circle cx="662" cy="450" r="4" fill="#dde2ea"/><circle cx="662" cy="520" r="4" fill="#98a2b1"/>
+        <text x="680" y="490" fill="#dde2ea" font-size="12">100 nF · IO4 SIDE</text>
+
+        <!-- notes -->
+        <text class="sm" x="20" y="440">Terminals are grouped by job, not by</text>
+        <text class="sm" x="20" y="458">where they sit on the board. Follow</text>
+        <text class="sm" x="20" y="476">the labels printed on the board.</text>
+        <text class="sm" x="20" y="512">A bump where wires cross means</text>
+        <text class="sm" x="20" y="530">they do not touch. A dot means</text>
+        <text class="sm" x="20" y="548">they are joined.</text>
+      </svg>
+      </div>
+      <p class="hint">Colours are illustrative — record which of your cable's conductors lands on each terminal.
+      If the antenna turns the wrong way after calibration, swap pins 4/5 on the two COMs or flip
+      <i>Invert direction</i> in Settings → Calibration. Silkscreen on the 40-pin header is
+      <b>IO4</b> (same pad as GPIO 4). The pot is a <b>2-wire rheostat</b> on pins 2–3, not a
+      3-wire divider. CH3–CH6 are intentionally shown without fixed external wiring because their
+      dry contacts depend on the selected output profile and attached equipment. Keep every load supply
+      isolated from the 24 V motor rail unless the equipment documentation explicitly says otherwise.</p>
+    </div>
+
+    <div class="card">
+      <h3>Terminal-by-terminal</h3>
+      <table>
+        <tr><th>From</th><th>To</th><th>Purpose</th></tr>
+        <tr><td>24 V+ → fuse → CH1 NO and CH2 NO</td><td></td><td>H-bridge high side — jumper those two NO terminals together</td></tr>
+        <tr><td>24 V− → CH1 NC and CH2 NC</td><td></td><td>H-bridge low side — the return path. Jumper those two NC terminals together</td></tr>
+        <tr><td>CH1 COM</td><td>Rotator pin 4</td><td>Motor A. CH1 on → pin 4 = 24 V+ (CW)</td></tr>
+        <tr><td>CH2 COM</td><td>Rotator pin 5</td><td>Motor B. CH2 on → pin 5 = 24 V+ (CCW)</td></tr>
+        <tr><td>24 V+ / −</td><td>VIN+ / VIN−</td><td>Board power (7–36 V DC). Tap VIN+ from the fused 24 V rail. VIN− shares the 24 V− bus on both NC.</td></tr>
+        <tr><td>3V3 → 470 Ω</td><td>Rotator pin 2</td><td>Rheostat excitation — G-450ADC pot is 2-wire (~0–500 Ω)</td></tr>
+        <tr><td>Rotator pin 2 → 1 kΩ → IO4</td><td></td><td>Position feedback into the ADC (silkscreen IO4 = GPIO 4)</td></tr>
+        <tr><td>100 nF ceramic</td><td>IO4 → GND</td><td>ADC-side bypass after the 1 kΩ resistor, with very short leads at the board header</td></tr>
+        <tr><td>Rotator pin 3</td><td>GND</td><td>Pot return</td></tr>
+        <tr><td>CH3–CH6 COM / NO / NC</td><td>Selected antenna or accessory equipment</td><td>Configurable dry contacts. Wire only the channels used by the selected profile, following the attached equipment's voltage, polarity and isolation requirements.</td></tr>
+      </table>
+      <p class="hint" style="margin-top:10px">Any direction change drops both halves first
+      (armature shorted to 24 V−), waits 50&nbsp;ms for the contacts to open plus contact
+      settle (default <b>150 ms</b>, Settings → Motion), and on a reverse waits the reversal
+      dead-time (default <b>600 ms</b>) so inductive current dies. Then exactly one relay
+      closes. Stall, over-travel and run-timeout drop both immediately. CH3–CH6 stay put
+      during a rotator fault.</p>
+      <p class="hint" style="margin-top:8px">The diagram deliberately leaves CH3–CH6 generic.
+      Select the output profile first, then use the profile reference below and the antenna/accessory
+      manufacturer's wiring instructions. Do not automatically parallel COM terminals or supplies.</p>
+    </div>
+
+    <div class="card">
+      <h3>Other rotators</h3>
+      <div class="callout red" style="margin-bottom:10px"><b>Only the DC-motor Yaesu G-450ADC has been built and used with this
+      project.</b> Everything else in this card is untested. Check it against your rotator's own service manual before
+      connecting anything.</div>
+      <p>Pick your model in Settings → Calibration to preload the travel range.
+      The relays are rated 10 A at 250 VAC / 30 VDC. Firmware is always “exactly one of
+      CH1/CH2 on”; only the <b>contact wiring</b> changes for AC motors. The selected CH3–CH6
+      output profile is unchanged.</p>
+      <table style="margin-top:10px">
+        <tr><th>Model</th><th>Motor</th><th>Travel</th><th>Notes</th></tr>
+        <tr><td>Yaesu G-450ADC (DC series)</td><td>DC</td><td>450°</td><td><b>Supported.</b> 4-wire: pins 4–5 motor, pins 2–3 pot as a 500 Ω rheostat. Pin 1 unused. Wire the H-bridge as above.</td></tr>
+        <tr><td>Yaesu G-450A / G-450C / G-650A</td><td>24 VAC</td><td>450°</td><td>Untested. 3-wire dual winding — AC variant below. Same firmware, different contacts.</td></tr>
+        <tr><td>Hy-Gain Ham-IV / T2X</td><td>24 VAC</td><td>360°</td><td><b>Do not connect as described here.</b> The pot arm shares terminal 1 with the motor and brake AC return, and this board does not release the brake. See below.</td></tr>
+        <tr><td>Hy-Gain CD-45II / AR-40</td><td>24 VAC</td><td>360°</td><td>Untested. 3-wire AC. Check for a brake circuit and shared pot/motor wires in the manual.</td></tr>
+        <tr><td>Generic / other</td><td>DC or AC</td><td>set travel</td><td>Untested. Needs a reversible motor, plus a feedback pot whose wires are separate from the motor wires.</td></tr>
+      </table>
+      <h3 style="margin-top:18px">AC-motor variant (3-wire)</h3>
+      <p>Dual-winding motor with a phasing capacitor. Same firmware (exactly one of CH1/CH2
+      on), different contacts — this is <b>not</b> an H-bridge. Feed the motor from the
+      rotator's <b>24–26 VAC transformer</b>, not the 24 V DC supply (the Waveshare board
+      itself still needs 7–36 V DC):</p>
+      <table style="margin-top:10px">
+        <tr><th>From</th><th>To</th></tr>
+        <tr><td>Transformer hot → fuse</td><td>CH1 COM and CH2 COM (paralleled)</td></tr>
+        <tr><td>CH1 NO</td><td>Winding A (CW)</td></tr>
+        <tr><td>CH2 NO</td><td>Winding B (CCW)</td></tr>
+        <tr><td>CH1 NC and CH2 NC</td><td>empty</td></tr>
+        <tr><td>Transformer return</td><td>Motor common</td></tr>
+      </table>
+      <p class="hint" style="margin-top:8px">Do not put transformer hot on the NO terminals
+      or there is no return. The phasing capacitor stays wherever the manufacturer put it.
+      The pot uses the G-450ADC feedback circuit <b>only if its two wires are electrically separate from
+      every motor and brake wire</b>; prove that with an ohmmeter first. Firmware never closes both halves, so
+      both windings cannot be energised at once.</p>
+      <h3 style="margin-top:18px">Hy-Gain Ham-IV / T2X</h3>
+      <p><b>Shared wire:</b> Hy-Gain's resistance table puts the pot arm on terminal 1, the same terminal as the return for
+      the 24 VAC motor windings and brake solenoid. Connecting that to this board's GND ties AC motor current to the
+      ESP32's ground. It needs an isolated feedback circuit that this project does not provide.</p>
+      <p style="margin-top:8px"><b>Brake:</b> the wedge brake must be released before the motor turns. CH3–CH6 are antenna and
+      accessory outputs, and the firmware has no brake sequencing. Driving the motor against a locked brake can damage the rotator.</p>
+    </div>
+
+    <div class="card">
+      <h3>Where the pot connects — and why not the RS485 port</h3>
+      <p>The Waveshare board exposes a <b>40-pin expansion header</b> (Raspberry Pi Pico HAT footprint,
+      2×20 female). That's where the pot pair lands: <b>3V3</b> (through 470 Ω), <b>GND</b> and
+      <b>IO4</b> — silkscreen name for GPIO 4, the default feedback input. No soldering needed.
+      Any free ADC-capable pin (GPIO3–GPIO10) works if 4 is taken — change it in Settings → Hardware.</p>
+      <p style="margin-top:8px"><b>Don't use the RS485 A/B terminal for the pot.</b> It looks temptingly
+      accessible, but A and B are not raw GPIO — they sit behind an SP485 transceiver, a digital isolator,
+      TVS clamps and a gas-discharge tube (verified against the Waveshare schematic). That chain only passes
+      differential digital signals (Modbus and friends); the pot's analog voltage can't get through it.
+      Leave RS485 free — it's a nice future expansion port (extra Modbus relay banks, wired sensors).</p>
+    </div>
+
+    <div class="card">
+      <h3>Antenna switch and accessory outputs</h3>
+      <p>Antenna outputs are exclusive: <b>one selection at a time</b>, driven from a separate supply
+      appropriate for the remote coax switch — <b>not</b> the 24 V motor rail. The Waveshare contacts
+      are dry. The A/B profile uses CH3 NC for Antenna 1 and CH3 NO for Antenna 2; because it is a
+      Form C selector, one antenna is always selected. Accessory relays are not affected by antenna changes.</p>
+      <table style="margin-top:10px">
+        <tr><th>Relay</th><th>4-port profile</th><th>2-port + accessories</th><th>A/B + accessories</th></tr>
+        <tr><td>CH3</td><td>Antenna 1</td><td>Antenna 1</td><td>NC: Antenna 1 / NO: Antenna 2</td></tr>
+        <tr><td>CH4</td><td>Antenna 2</td><td>Antenna 2</td><td>ACC 1 (independent)</td></tr>
+        <tr><td>CH5</td><td>Antenna 3</td><td>ACC 1 (independent)</td><td>ACC 2 (independent)</td></tr>
+        <tr><td>CH6</td><td>Antenna 4</td><td>ACC 2 (independent)</td><td>ACC 3 (independent)</td></tr>
+      </table>
+      <p style="margin-top:10px"><b>Wiring:</b> in the 4-port profile, parallel all four antenna COMs.
+      In the 2-port profile, parallel only CH3/CH4 COM for the antenna supply. In the A/B profile,
+      wire the selector common to CH3 COM and its A/B terminals to CH3 NC/NO. Wire accessory COM/NO
+      contacts as isolated switches using whatever supply each accessory requires. Name every output in
+      Settings → Hardware.</p>
+      <p class="hint" style="margin-top:8px">If your switch is ground-to-select instead of +12 V-to-select,
+      put 12 V− on the antenna COM terminals and take each NO to the select pin — same exclusive firmware.
+      The last antenna selection is restored after boot; accessories start off. On first boot, standard
+      antenna outputs start off and the A/B profile selects Antenna 1 through CH3 NC. During a reset or
+      power loss the relays release, so an A/B selector temporarily returns to Antenna 1. Never parallel accessory COMs with a supply unless those accessories are designed for it.</p>
+    </div>
+
+    <div class="card">
+      <h3>Identifying your rotator wires</h3>
+      <ol>
+        <li>Disconnect the cable at both ends. G-450ADC uses <b>four</b> conductors (pins 2, 3, 4, 5 —
+        pins 1 and 6 are empty).</li>
+        <li>At the rotator plug, find the pair reading roughly <b>0.5–5 Ω</b> — that's the <b>motor</b>
+        (pins 4 and 5). Those two go to CH1 COM and CH2 COM.</li>
+        <li>The remaining pair is the <b>pot, wired as a rheostat</b> (pins 2 and 3). Resistance between
+        them <b>changes</b> as the mast turns, typically somewhere in 0–500 Ω. There is no third pot wire
+        on the stock connector.</li>
+        <li>Label everything at both ends before connecting. (If you later bring out unused pin 1 you get
+        a linear 3-wire divider — optional, not required.)</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>First power-up</h3>
+      <ol>
+        <li>Flash firmware <b>1.4.0 or later</b> before the motor sees 24 V. Older firmware treated CH2 as
+        a power switch and can leave CH1 on after a stop — which is CW drive on this H-bridge.</li>
+        <li>Wire everything with the <b>motor fuse pulled</b> and all <b>external load-supply fuses pulled</b>. Power the board only.
+        Confirm 24 V+ is on <b>both NO</b>, 24 V− on <b>both NC</b>, and the two motor leads are on the two <b>COMs</b>.
+        There must be <b>no jumper</b> from CH2 NO to CH1 COM.</li>
+        <li>Join the setup Wi-Fi (<span style="font-family:var(--mono)">MERIDIAN-SETUP</span>, password
+        <span style="font-family:var(--mono)">meridian</span>), open
+        <span style="font-family:var(--mono)">http://192.168.4.1</span>, and configure your network in
+        Settings → Network. While still on the setup network, set a 4–8 digit PIN in Settings → Security.</li>
+        <li>Open Diagnostics and check <b>Raw ADC</b>. A connected pot reads a steady value from 0 to roughly 2300.
+        A reading near 4095 means the pot circuit is open.</li>
+        <li>Remove power, insert the fuse, then power up. In Settings → Calibration, <b>tap</b> raw jog <b>CW</b>. The antenna must turn clockwise
+        seen from above, and RAW ADC must change. If it turns the wrong way, tick <i>Invert direction</i> and save
+        <b>before</b> capturing anything.</li>
+        <li>Use raw jog to drive to the full <b>CCW stop</b> and capture it, then to the full <b>CW stop</b> and capture it.
+        Set the CCW-stop azimuth and save.</li>
+        <li>Command a short rotation and compare the dashboard heading with the antenna. Done.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>470 Ω feedback upgrade &amp; accuracy</h3>
+      <p>With power off, replace only the <b>3V3-to-pin-2 excitation resistor</b> with
+      <b>470 Ω (¼ W)</b>. Keep the <b>pin-2-to-IO4 resistor at 1 kΩ</b> and the 100 nF ceramic
+      from IO4 to GND on the ADC side of that resistor.</p>
+      <p>Install firmware matched to 470 Ω, select <b>Stock 2-wire rheostat + 470 Ω (corrected)</b>,
+      then <b>recapture both CCW and CW endpoints</b> and save before normal positioning.
+      Saved endpoints from the 1 kΩ circuit are no longer valid. If a range fault is latched,
+      use <b>Clear fault for calibration</b> in Settings → Calibration, then use the raw jog buttons
+      there, rather than the normal control-page jog buttons.</p>
+      <p>The pot resistance is nominally proportional to rotation, but its two-wire divider voltage
+      follows a curve. At half travel, the voltage is about 67.4% of its full-travel value;
+      firmware corrects this to 50% travel at the default ratio of 0.94 (nominal 500 Ω pot).
+      Tune <b>Feedback curve ratio</b> in Calibration using known intermediate headings;
+      save to apply without recapturing endpoints. A ratio of 1.00 still applies correction.
+      Pot tolerance, cable resistance, ADC error, and mechanical backlash still affect accuracy.</p>
+      <p>With a 3.3 V supply, expect about <b>1.70 V</b> at 500 Ω. A zero reading at the
+      zero-resistance endpoint is normal; check that readings change promptly as rotation starts.</p>
+    </div>
+
+    <div class="card" id="headWire">
+      <h3>Optional: keep the Yaesu control box</h3>
+      <p>The Waveshare still lives in the garage and is the <b>only</b> thing that drives the motor.
+      If you want the original G-450ADC LEFT/RIGHT buttons in the shack, add a
+      second ESP (the <b>translator</b>) beside the box. It talks to the garage over Wi-Fi. There is
+      <b>no control cable from shack to garage</b>.</p>
+      <pre style="margin:12px 0;padding:12px 14px;background:var(--inset);border:1px solid var(--line);border-radius:8px;font-size:11.5px;line-height:1.55;overflow-x:auto;color:var(--ink2)">SHACK                                              GARAGE                 TOWER
+Yaesu G-450ADC ──pigtail── Translator ESP ──Wi-Fi──► Waveshare ──4-wire──► rotator
+App / phone     ──Wi-Fi────────────────────────────►   (same board)</pre>
+      <table style="margin-top:10px">
+        <tr><th>End</th><th>What happens</th></tr>
+        <tr><td>Yaesu pins 4–5 (motor)</td><td>Translator optos <i>sense</i> 22 V polarity as LEFT/RIGHT. That 22 V never reaches the rotator.</td></tr>
+        <tr><td>Yaesu pins 2–3 (meter)</td><td><b>No connection.</b> Analog-meter emulation is intentionally unsupported; a supply-referenced digital pot is neither isolated nor safe on this interface.</td></tr>
+        <tr><td>Garage Waveshare</td><td>Unchanged: CH1/CH2 H-bridge + real pot + the selected CH3–CH6 output profile. Set <i>Install mode</i> to “Yaesu control box” in Settings → Hardware.</td></tr>
+      </table>
+      <p style="margin-top:10px">Parts, wiring, flashing and the bench checks are in
+      <span style="font-family:var(--mono)">translator/README.md</span> and
+      <span style="font-family:var(--mono)">translator/WIRING.md</span>.</p>
+      <ul style="margin-top:8px">
+        <li>Box LEFT/RIGHT jog the garage motor. The app dial moves with it.</li>
+        <li>Heading is shown on the web dashboard; the factory analog meter is not driven.</li>
+        <li>A box jog cancels an in-progress goto. Only garage relays touch the motor — no electrical fight.</li>
+        <li class="callout red" style="list-style:none;margin-left:-22px">Wi-Fi down: the mast stays put and the box buttons do nothing. That is the cost of refusing a shack–garage cable.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Safety &amp; RF notes</h3>
+      <ul>
+        <li class="callout red" style="list-style:none;margin-left:-22px"><b>Never</b> connect motor voltage to the
+        potentiometer terminals — it will destroy the feedback pot instantly.</li>
+        <li>Bond the rotator cable shield/mast to your station single-point ground; a rotator cable is a lightning
+        path like any other feedline. Disconnect during storms.</li>
+        <li>Wind ferrite chokes into the rotator cable and the DC leads at the controller end — transmit RF on the
+        ADC line reads as position jitter.</li>
+        <li>Mount the controller in a dry enclosure in the garage; the relays are audible, which is a nice
+        confidence check.</li>
+        <li>Do not parallel the factory box onto the same motor leads as the Waveshare — the box sources ~22 V
+        while the H-bridge is applying or removing 24 V. If you want the original box in the shack, use the
+        networked translator, not a copper splice.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= HELP ================= -->
+<section class="view" id="view-help">
+  <div class="wire-wrap">
+
+    <div class="card">
+      <h3>Install MERIDIAN</h3>
+      <p>MERIDIAN can run in its own app window. Use <b>Install app</b> in a supported desktop or Android browser, or <b>Share → Add to Home Screen</b> on iPhone and iPad.</p>
+      <button class="btn sm primary" id="installBtn" style="display:none;margin-top:10px">Install app</button>
+      <p class="hint">A full PWA install requires a secure HTTPS address. When connected directly to the controller over local HTTP, your browser may offer a home-screen shortcut instead.</p>
+    </div>
+
+    <div class="card">
+      <h3>Getting connected — first boot</h3>
+      <ol>
+        <li>Power the controller. With no Wi-Fi saved it starts access point
+        <b style="font-family:var(--mono)">MERIDIAN-SETUP</b>, password <b style="font-family:var(--mono)">meridian</b>
+        (status LED glows amber).</li>
+        <li>On your phone or laptop, join the <span style="font-family:var(--mono)">MERIDIAN-SETUP</span> network.
+        Most devices pop a "sign in to network" page that opens this dashboard automatically; if not, browse to
+        <b style="font-family:var(--mono)">http://192.168.4.1</b>.</li>
+        <li>With the motor fuse still pulled, set a 4–8 digit <b>control PIN</b> in Settings → Security.</li>
+        <li>Go to <b>Settings → Network</b>, press <i>Scan networks</i>, pick your home SSID, enter the password,
+        optionally set the hostname or a static IP, and hit <i>Save network</i>.</li>
+        <li>The controller reboots onto your network and the setup AP disappears. Reconnect to your normal
+        Wi-Fi and browse to <b style="font-family:var(--mono)">http://rotor.local</b> (or the hostname you chose).</li>
+        <li>Recommended afterwards: give it a DHCP reservation in your router so its address stays stable.</li>
+      </ol>
+      <p class="hint" style="margin-top:10px">Wrong password? After 20 s it falls back to the setup AP so you are
+      never locked out — rejoin it and fix the entry. It quietly retries your network every 90 s.</p>
+    </div>
+
+    <div class="card">
+      <h3>Optional: Yaesu box + translator (second boot)</h3>
+      <p>Do this only if you are keeping the factory control box in the shack. The garage controller
+      must already be on your network.</p>
+      <ol>
+        <li>In this dashboard: Settings → Hardware → <i>Install mode</i> → <b>Yaesu control box (translator)</b>, save.</li>
+        <li>Flash the translator firmware onto an ESP32-C3 SuperMini (project folder
+          <span style="font-family:var(--mono)">translator/</span> — <span style="font-family:var(--mono)">flash.bat</span>).</li>
+        <li>The translator opens setup AP <b style="font-family:var(--mono)">MERIDIAN-HEAD</b>, password
+          <b style="font-family:var(--mono)">meridian</b>. Join it,
+          browse to <b style="font-family:var(--mono)">http://192.168.4.1</b>, give it the same Wi-Fi as the
+          garage and the garage hostname (default <span style="font-family:var(--mono)">rotor.local</span>).
+          If you set a control PIN on the garage, enter it here too.</li>
+        <li>Plug the dummy 6-pin pigtail into the rear of the Yaesu box (see
+          <span style="font-family:var(--mono)">translator/WIRING.md</span>). Do not connect the box to the rotator.</li>
+        <li>When the translator links, this dashboard shows a <b>Shack box</b> chip. LEFT/RIGHT on the Yaesu
+          jog the mast. Pins 2–3 stay disconnected; the factory analog meter is not driven.</li>
+      </ol>
+      <p class="hint" style="margin-top:10px">If Wi-Fi drops, the garage watchdog stops the motor. The box cannot sneak-drive the rotator — there is no copper path.</p>
+    </div>
+
+    <div class="card">
+      <h3>Finding it on your network</h3>
+      <ul>
+        <li><b style="font-family:var(--mono)">http://rotor.local</b> — mDNS name; works on Windows, macOS and
+        iPhone. Some Android phones don't resolve .local names — use the IP instead.</li>
+        <li>The current IP is always shown in the dashboard header, and in your router's DHCP client list
+        (hostname <span style="font-family:var(--mono)">rotor</span>).</li>
+        <li>Last resort: plug in USB-C and open a serial monitor at 115200 baud — the boot log prints
+        <span style="font-family:var(--mono)">Wi-Fi connected · 192.168.x.x</span>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Status LED</h3>
+      <table>
+        <tr><th>LED</th><th>Meaning</th></tr>
+        <tr><td><span class="led" style="background:#f0a63c"></span>Amber, steady</td><td>Setup access point active (unconfigured or Wi-Fi lost)</td></tr>
+        <tr><td><span class="led" style="background:#2f8f4f"></span>Green, dim</td><td>Connected to Wi-Fi, rotator idle</td></tr>
+        <tr><td><span class="led" style="background:#f0a63c"></span>Amber, blinking</td><td>Rotator turning</td></tr>
+        <tr><td><span class="led" style="background:#e5484d"></span>Red, blinking</td><td>Fault latched — see the state chip / event log, press Clear fault</td></tr>
+        <tr><td><span class="led" style="background:#5aa9e6"></span>Blue, blinking</td><td>Trying to join Wi-Fi</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Demo mode — try it without hardware</h3>
+      <p>The dashboard has a full rotator simulator built in. Nothing you do in demo mode
+      touches the real rotator or relays.</p>
+      <ul style="margin-top:8px">
+        <li><b>On this controller:</b> add <span style="font-family:var(--mono)">?sim=1</span> to the address —
+        e.g. <span style="font-family:var(--mono)">http://rotor.local/?sim=1</span>. Handy for showing the club
+        or practising before the antenna goes up.</li>
+        <li><b>On your PC (no controller needed):</b> in the project folder, double-click
+        <span style="font-family:var(--mono)">demo.bat</span> — it starts a tiny local server and opens the demo.
+        Or simply double-click <span style="font-family:var(--mono)">web\index.html</span>; opened straight from
+        disk, the dashboard starts in demo mode automatically.</li>
+        <li><b>Sharing:</b> <span style="font-family:var(--mono)">web\index.html</span> is one self-contained
+        file — send it to a friend and it just works in their browser.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Building &amp; flashing</h3>
+      <ul>
+        <li><span style="font-family:var(--mono)">build.bat</span> — compiles the <b>garage</b> firmware
+        (embeds any dashboard edits first). Output:
+        <span style="font-family:var(--mono)">.pio\build\waveshare-relay6ch\firmware.bin</span>.</li>
+        <li><span style="font-family:var(--mono)">flash.bat</span> — compiles and uploads the garage board over USB-C.</li>
+        <li>Optional shack translator: <span style="font-family:var(--mono)">translator\build.bat</span> and
+          <span style="font-family:var(--mono)">translator\flash.bat</span> — see that folder's README.</li>
+        <li>Already on the air? Upload the built <span style="font-family:var(--mono)">.bin</span> wirelessly via
+        Settings → System → Firmware update — no ladder trip to the garage. (Translator firmware is USB-only.)</li>
+        <li>One-time PC setup: Python 3.12 from python.org, then
+        <span style="font-family:var(--mono)">py -3.12 -m pip install --user platformio</span>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Keyboard shortcuts</h3>
+      <p>
+        <span class="kbd">←</span><span class="kbd">→</span> hold to jog &nbsp;·&nbsp;
+        <span class="kbd">Esc</span> / <span class="kbd">Space</span> stop &nbsp;·&nbsp;
+        <span class="kbd">1</span>–<span class="kbd">9</span> presets &nbsp;·&nbsp;
+        <span class="kbd">g</span> target entry &nbsp;·&nbsp;
+        <span class="kbd">p</span> park (when enabled)
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Troubleshooting</h3>
+      <table>
+        <tr><th>Symptom</th><th>Fix</th></tr>
+        <tr><td>Antenna turns the wrong way</td><td>Flip <i>Invert direction</i> in Settings → Calibration (or swap pins 4/5 on CH1 COM / CH2 COM).</td></tr>
+        <tr><td>Motor hums or does nothing</td><td>No return path — 24 V− must land on <b>both</b> NC terminals, 24 V+ on <b>both</b> NO, COMs to pins 4 and 5. Remove any jumper between CH2 NO and CH1 COM (old topology).</td></tr>
+        <tr><td>Needle jitters when transmitting</td><td>RF on the feedback line — add ferrite turns on the rotator cable and DC leads, keep the cable away from feedlines, and check that the 100 nF ceramic runs directly from IO4 to GND after the 1 kΩ resistor.</td></tr>
+        <tr><td>Fault: "stall — no rotation sensed"</td><td>Motor not turning (fuse? seized rotator?) or the pot isn't wired — watch RAW ADC in Diagnostics while jogging.</td></tr>
+        <tr><td>Fault: "position out of range"</td><td>Calibration doesn't match reality — redo the end-stop captures.</td></tr>
+        <tr><td>Can't reach rotor.local</td><td>Use the IP address (router DHCP list, or serial monitor at 115200 baud).</td></tr>
+        <tr><td>Yaesu box buttons do nothing</td><td>Translator must be linked (green “Shack box” chip). Same Wi-Fi as the garage? PIN entered? See translator status page.</td></tr>
+        <tr><td>Yaesu needle doesn't move</td><td>Expected: this translator revision intentionally does not drive the non-logic-level meter interface. Use the dashboard for heading.</td></tr>
+        <tr><td>Forgot the control PIN</td><td>From the project folder: <span style="font-family:var(--mono)">py -3.12 -m platformio run -t erase</span>, then run <span style="font-family:var(--mono)">flash.bat</span>. This wipes all settings including Wi-Fi and calibration. If USB drops during the erase, use the reset-settings file described in <span style="font-family:var(--mono)">docs/TROUBLESHOOTING.md</span>.</td></tr>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="view" id="view-settings">
+  <div class="set-grid">
+
+    <div class="card">
+      <h2>Network</h2>
+      <div class="frm">
+        <div class="fld full"><label>Wi-Fi SSID</label><input data-bind="wifi.ssid" autocomplete="off" title="Wi-Fi network the controller joins. Default: blank; configure your network during setup."></div>
+        <div class="fld full"><label>Password</label><input data-bind="wifi.pass" type="password" placeholder="unchanged" autocomplete="new-password" title="Password for the selected Wi-Fi network. Default: none. Leave blank to keep the password for the same network."></div>
+        <div class="savebar" style="margin:0"><button class="btn sm" id="scanBtn">Scan networks</button></div>
+        <div id="scanList"></div>
+        <div class="fld"><label>Hostname (mDNS)</label><input data-bind="wifi.host" placeholder="rotor" title="Network name used as http://name.local. Default: rotor. Saving network settings reboots the controller."></div>
+        <div class="fld"><label>IP mode</label>
+          <select data-bind="wifi.dhcp" title="Choose automatic addressing or a manually configured static address. Default: DHCP (automatic)."><option value="1">DHCP (automatic)</option><option value="0">Static IP</option></select>
+        </div>
+        <div class="fld"><label>Static IP</label><input data-bind="wifi.ip" placeholder="192.168.1.60" title="Controller address when Static IP is selected. Default: blank; ignored with DHCP."></div>
+        <div class="fld"><label>Gateway</label><input data-bind="wifi.gw" placeholder="192.168.1.1" title="Router address for a static network configuration. Default: blank; ignored with DHCP."></div>
+        <div class="fld"><label>Subnet mask</label><input data-bind="wifi.mask" placeholder="255.255.255.0" title="Subnet mask for a static network configuration. Default: blank; ignored with DHCP. Example: 255.255.255.0."></div>
+        <div class="fld"><label>DNS</label><input data-bind="wifi.dns" placeholder="192.168.1.1" title="DNS server address for a static network configuration. Default: blank; ignored with DHCP."></div>
+        <div class="savebar"><button class="btn sm primary" data-save="wifi">Save network</button>
+          <span class="note">Device reboots and joins the new network. Then browse to
+          <span style="font-family:var(--mono)">http://&lt;hostname&gt;.local</span></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Station</h2>
+      <div class="frm">
+        <div class="fld"><label>Callsign</label><input data-bind="station.call" placeholder="N0CALL" maxlength="12" style="text-transform:uppercase" title="Callsign displayed on the dashboard. Default: blank."></div>
+        <div class="fld"><label>Home grid square</label><input data-bind="station.grid" placeholder="FN31" maxlength="6" style="text-transform:uppercase" title="Your 4- or 6-character Maidenhead locator for DX bearing calculations. Default: blank (not configured)."></div>
+        <label class="chkrow full"><input type="checkbox" data-bind="ui.parkEnabled" title="Enable the front-page Park button and P shortcut for the saved park heading. Default: off. Save station to apply."> Enable Park</label>
+        <div class="fld"><label>Park azimuth (°)</label><input data-bind="ui.parkAz" type="number" min="0" max="359" title="Heading used when Enable Park is on. Default: 0° (north). Range: 0–359°. Ignored while Park is disabled."></div>
+        <div class="fld"><label>Dial click</label>
+          <select data-bind="ui.clickGo" title="Choose whether clicking the compass starts rotation or only fills the target. Default: Rotate immediately."><option value="1">Rotate immediately</option><option value="0">Set target only</option></select>
+        </div>
+        <label class="chkrow full"><input type="checkbox" data-bind="hw.buzzer" title="Sound feedback for events such as reaching a target or a fault. Default: enabled."> Buzzer feedback (beep on target reached / fault)</label>
+        <div class="savebar"><button class="btn sm primary" data-save="station">Save station</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Appearance</h2>
+      <div class="frm">
+        <div id="themeRow">
+          <button class="btn sm themeb" data-th="amber" title="Choose the amber appearance theme. Default: Amber. Save appearance to keep it on the controller." style="--sw:#f0a63c">Amber</button>
+          <button class="btn sm themeb" data-th="green" title="Choose the green appearance theme. Default: Amber. Save appearance to keep it on the controller." style="--sw:#3fe083">Phosphor</button>
+          <button class="btn sm themeb" data-th="ice" title="Choose the ice appearance theme. Default: Amber. Save appearance to keep it on the controller." style="--sw:#58b7ff">Ice</button>
+          <button class="btn sm themeb" data-th="night" title="Choose the night appearance theme. Default: Amber. Save appearance to keep it on the controller." style="--sw:#e5484d">Night</button>
+          <button class="btn sm themeb" data-th="custom" title="Choose the custom appearance theme. Default: Amber. Save appearance to keep it on the controller." style="--sw:#b58cff">Custom</button>
+        </div>
+        <input type="hidden" data-bind="ui.theme" id="themeIn" value="amber">
+        <div class="fld" id="accentFld" style="display:none"><label>Custom accent</label>
+          <input type="color" data-bind="ui.accent" id="accentIn" value="#f0a63c" style="height:36px;padding:2px" title="Accent color used by the Custom theme. Default: #f0a63c (amber)."></div>
+        <div class="savebar"><button class="btn sm primary" data-save="ui">Save appearance</button>
+          <span class="note">Stored on the controller — every display in the shack matches. Night preserves
+          dark-adapted eyes for all-nighters.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Calibration</h2>
+      <div class="frm">
+        <div class="fld full"><label>Rotator model</label><select id="modelSel" title="Choose the rotator model preset and its travel range. Default: Yaesu G-450ADC (450°). Confirm the actual travel after changing models."></select></div>
+        <input type="hidden" data-bind="cal.model" id="modelIn" value="g450adc">
+        <div class="hint full" id="modelNote" style="margin-top:-4px"></div>
+        <div class="calraw">
+          <span>RAW ADC <b id="rawAdc">—</b></span>
+          <span>CCW END <b id="calCcwRaw">—</b></span>
+          <span>CW END <b id="calCwRaw">—</b></span>
+        </div>
+        <div class="hint full" id="calFault" style="display:none" role="status"></div>
+        <div class="fld full"><button class="btn" id="calClearBtn" style="display:none">Clear fault for calibration</button></div>
+        <div class="hint full">If a fault is latched, clear it here, then use these raw jog buttons to recapture both endpoints. Raw jog ignores the old position limits; release the button at the stop. Motor lock, stall detection, and run-time limits still apply.</div>
+        <div class="fld full"><label>Raw jog (ignores position limits — watch the antenna!)</label>
+          <div style="display:flex;gap:10px">
+            <button class="btn hold" id="rawCcw" style="flex:1">CCW</button>
+            <button class="btn danger" id="rawStop" style="flex:1">Stop</button>
+            <button class="btn hold" id="rawCw" style="flex:1">CW</button>
+          </div>
+        </div>
+        <div class="fld"><label>&nbsp;</label><button class="btn sm" id="capCcw" title="Capture the stopped ADC at the full CCW end. Default: not captured; calibration is required before normal motion.">Capture CCW end</button></div>
+        <div class="fld"><label>&nbsp;</label><button class="btn sm" id="capCw" title="Capture the stopped ADC at the full CW end. Default: not captured; calibration is required before normal motion.">Capture CW end</button></div>
+        <div class="fld"><label>Azimuth at CCW stop (°)</label><input data-bind="cal.ccwAz" type="number" min="0" max="359" title="Actual compass heading at the fully counter-clockwise stop. Default: 180° (south). Set to your installation, not the current heading."></div>
+        <div class="fld"><label>Total travel (°)</label><input data-bind="cal.travel" type="number" min="360" max="500" title="Total mechanical rotation from the full CCW stop to the full CW stop, including overlap. Default: 450° for G-450ADC; model selection may change it."></div>
+        <div class="fld full"><label>Feedback wiring</label>
+          <select data-bind="cal.feedback" title="Select the feedback circuit. Default: corrected 2-wire rheostat with 470 Ω excitation. Linear mode is for a 3-wire potentiometer divider.">
+            <option value="rheostat">Stock 2-wire rheostat + 470 Ω (corrected)</option>
+            <option value="linear">Linear 3-wire potentiometer divider</option>
+          </select>
+        </div>
+        <div class="fld"><label>Feedback curve ratio</label><input data-bind="cal.curveRatio" type="number" required min="0.10" max="10.00" step="0.01" value="0.94" title="Adjusts the 2-wire feedback curve between captured endpoints. Default: 0.94. Range: 0.10–10.00 in 0.01 steps. Increase if intermediate travel reads short. 1.00 still applies a curve. Save calibration; endpoints need not be recaptured."></div>
+        <div class="hint full">Applies to 2-wire rheostat feedback only. Default: 0.94 for 470 Ω / 500 Ω.
+        Increase slightly if intermediate travel reads short; decrease if it reads long.
+        1.00 still applies a curve. Save calibration to apply; changing only this ratio does not require recapturing endpoints.</div>
+        <label class="chkrow full"><input type="checkbox" data-bind="cal.invert" title="Reverse which motor relay corresponds to CW and CCW. Default: off. Enable only if the shaft turns opposite to the requested direction."> Invert direction (motor wired reversed)</label>
+        <div class="savebar"><button class="btn sm primary" data-save="cal">Save calibration</button>
+          <span class="note">G-450 series travels 450° — 90° of overlap. CCW-stop azimuth depends on your
+          installation (180 = south stop, north-centred). Both endpoints must be captured before normal motion. After changing the excitation resistor to 470 Ω, recapture both endpoints with matching firmware; keep the IO4 series resistor at 1 kΩ.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Motion</h2>
+      <div class="frm">
+        <div class="fld"><label>Deadband (°)</label><input data-bind="motion.deadband" type="number" step="0.5" min="0.5" max="10" title="Accepted positioning error before automatic correction is needed. Default: 2°. Smaller values demand closer positioning and may cause more corrections."></div>
+        <div class="fld"><label>Coast / stop-early (°)</label><input data-bind="motion.coast" type="number" step="0.5" min="0" max="10" title="Degrees before the target at which drive is removed to allow for coast. Default: 1°. Increase if the rotator overshoots."></div>
+        <div class="fld"><label>Soft limit margin (°)</label><input data-bind="motion.soft" type="number" step="1" min="0" max="20" title="Distance kept inside each calibrated end stop during normal motion. Default: 2°. Raw calibration jog ignores this margin."></div>
+        <div class="fld"><label>Max run time (s)</label><input data-bind="motion.maxRun" type="number" min="10" max="300" title="Maximum continuous drive time before a fault stops the motor. Default: 90 seconds. Applies to automatic moves and held jogs."></div>
+        <div class="fld"><label>Stall timeout (s)</label><input data-bind="motion.stall" type="number" min="2" max="30" title="Time allowed without sufficient ADC progress while driving before a stall fault. Default: 5 seconds."></div>
+        <div class="fld"><label>Reversal dead-time (ms)</label><input data-bind="motion.revMs" type="number" min="100" max="3000" step="100" title="Minimum motor-off pause when reversing direction. Default: 600 ms. Lets relay contacts release and the motor slow before reversal."></div>
+        <div class="fld"><label>Contact settle before drive (ms)</label><input data-bind="motion.dirMs" type="number" min="50" max="1000" step="50" title="Minimum motor-off pause before drive resumes after stopping. Default: 150 ms; a longer reversal pause takes priority."></div>
+        <div class="fld"><label>Auto-correct retries</label><input data-bind="motion.retry" type="number" min="0" max="5" title="Maximum automatic correction attempts after a move settles outside the deadband. Default: 2."></div>
+        <div class="savebar"><button class="btn sm primary" data-save="motion">Save motion</button>
+        <span class="note">Any direction change drops both H-bridge halves first. Contact settle (default
+        <b>150 ms</b>) waits after the contacts open before the new half closes. On a reverse the longer
+        reversal dead-time (default <b>600 ms</b>) is used instead, so the armature is not driven backwards
+        under load. Coast compensates for momentum if the needle overshoots and hunts.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hardware &amp; outputs</h2>
+      <div class="frm">
+        <div class="fld"><label>Feedback ADC GPIO</label><input data-bind="hw.adcPin" type="number" min="3" max="10" title="GPIO connected to the feedback sensing resistor. Default: GPIO4 (IO4 on the board). Must match your wiring."></div>
+        <div class="fld full"><label>Install mode</label>
+          <select data-bind="hw.head" title="Select standalone operation or the optional Yaesu shack control-box translator. Default: Standalone.">
+            <option value="off">Standalone (app only)</option>
+            <option value="yaesu-g450">Yaesu control box (translator)</option>
+          </select>
+        </div>
+        <div class="fld full"><label>CH3–CH6 output profile</label>
+          <select id="antPortsSel" data-bind="hw.antPorts" title="Choose a four-port switch, a two-port switch with two accessories, or a single-relay A/B selector on CH3 with three accessories. Default: four antenna ports.">
+            <option value="4">4-port antenna switch</option>
+            <option value="2">2-port antenna switch + 2 accessories</option>
+            <option value="1">A/B selector on CH3 + 3 accessories</option>
+          </select>
+        </div>
+        <div class="fld full"><label id="outputNamesLabel">Output names</label></div>
+        <div class="fld"><label id="outLabel0">CH3 · antenna port 1</label><input id="outName0" data-bind="aux.0.name" placeholder="ANT 1" title="Display name for Antenna 1 (CH3 NC in the A/B profile). Default: ANT 1. Up to 20 characters."></div>
+        <div class="fld"><label id="outLabel1">CH4 · antenna port 2</label><input id="outName1" data-bind="aux.1.name" placeholder="ANT 2" title="Display name for Antenna 2 (CH3 NO in the A/B profile). Default: ANT 2. Up to 20 characters."></div>
+        <div class="fld"><label id="outLabel2">CH5 · antenna port 3</label><input id="outName2" data-bind="aux.2.name" placeholder="ANT 3" title="Display name for Antenna 3, or accessory 1 in either accessory profile. Up to 20 characters."></div>
+        <div class="fld"><label id="outLabel3">CH6 · antenna port 4</label><input id="outName3" data-bind="aux.3.name" placeholder="ANT 4" title="Display name for Antenna 4, accessory 2 in the two-port profile, or accessory 2 in the A/B profile. Up to 20 characters."></div>
+        <div class="fld" id="outField4" style="display:none"><label id="outLabel4">CH6 · accessory 3</label><input id="outName4" data-bind="aux.4.name" placeholder="ACC 3" title="Display name for accessory 3 on relay CH6 in the A/B profile. Up to 20 characters."></div>
+        <div class="savebar"><button class="btn sm primary" data-save="hw">Save hardware</button>
+        <span class="note">Standalone is the default. “Yaesu control box” enables the optional shack
+        translator. CH1/CH2 are the motor H-bridge. Select four antenna outputs, two antenna outputs plus
+        two accessories, or a Form C A/B selector on CH3 plus three accessories. Match each relay contact supply to the
+        connected equipment; never feed accessory voltage into the motor rail. Leave an accessory name blank
+        to hide that unused output from the Control screen.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Security</h2>
+      <div class="frm">
+        <div class="fld"><label>Control PIN (4–8 digits)<span id="pinStatus">Not set</span></label><input id="pinSet" inputmode="numeric" maxlength="8" placeholder="Not set" autocomplete="off" title="Set a 4–8 digit control PIN. Default: no PIN. A configured PIN is required to move the rotator or change settings."></div>
+        <div class="fld"><label>&nbsp;</label>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm primary" id="pinSave">Set PIN</button>
+            <button class="btn sm" id="pinClear">Clear</button>
+          </div>
+        </div>
+        <div class="savebar"><span class="note">With a PIN set, every browser must authenticate before it can
+        move the rotator or change settings. Viewing is always allowed. The front-page <b>Motor Lock</b>
+        persists across reboots and blocks goto, jog and park for every API client; STOP always works.<br>
+        <b>Without a PIN, anyone on your network can turn the antenna, change settings, download a backup
+        (which contains your Wi-Fi password) or replace the firmware.</b> Never expose this controller to the internet.</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>System</h2>
+      <div class="frm">
+        <div class="fld"><label>Firmware update (.bin)</label><input type="file" id="otaFile" accept=".bin" title="Select the garage controller firmware.bin to install. Default: no file selected. Installation starts only when Flash firmware is pressed and confirmed."></div>
+        <div class="fld"><label>&nbsp;</label><button class="btn sm" id="otaBtn">Flash firmware</button></div>
+        <progress id="otaBar" max="100" value="0" class="full" style="display:none"></progress>
+        <div class="savebar" style="margin-top:2px">
+          <button class="btn sm" id="bakBtn">Download backup</button>
+          <button class="btn sm" id="resBtn">Restore</button>
+          <input type="file" id="resFile" accept=".json" style="display:none" title="Select a controller settings backup in JSON format to restore. Default: no file selected.">
+          <span class="note"><b>Keep backup files private.</b> They contain your Wi-Fi password and control PIN in plain text.</span>
+        </div>
+        <div class="savebar">
+          <button class="btn sm" id="rebootBtn">Reboot</button>
+          <button class="btn sm danger" id="fdrBtn">Factory reset</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= DIAGNOSTICS ================= -->
+<section class="view" id="view-diag">
+  <div class="diag-grid">
+    <div class="card">
+      <h2>Live readings</h2>
+      <table class="kv" id="diagKv"></table>
+    </div>
+    <div class="card">
+      <h2>Event log</h2>
+      <div id="evtLog"></div>
+      <div class="hint" style="margin-top:10px">
+        Shortcuts — <span class="kbd">←</span><span class="kbd">→</span> hold to jog ·
+        <span class="kbd">Esc</span>/<span class="kbd">Space</span> stop ·
+        <span class="kbd">1–9</span> presets · <span class="kbd">g</span> target entry ·
+        <span class="kbd">p</span> park (when enabled)
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span class="cp">© 2026 David Lee</span>
+  <span>MERIDIAN Rotator Control</span>
+  <span class="right"><span id="verLbl">v—</span><span id="upLbl">up —</span><span id="clockLbl"></span></span>
+</footer>
+
+<div id="offline"><div class="box"><div class="t">Link lost</div><div class="s">Reconnecting to controller…</div></div></div>
+<div id="toasts"></div>
+<div id="pinModal"><div class="box">
+  <h2 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)">Control locked</h2>
+  <input id="pinIn" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off" title="Enter the configured control PIN to authorize this browser. Default: blank; there is no factory PIN.">
+  <button class="btn primary" id="pinGo" style="width:100%">Unlock</button>
+</div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   MERIDIAN — Yaesu G-450ADC rotator control
+   © 2026 David Lee
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const SIM=new URLSearchParams(location.search).has("sim")||location.protocol==="file:";
+const DEMO_VER="1.6.5"; // must match FW_VERSION in src/main.cpp (checked by tools/preflight.py)
+const D=Math.PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const norm=a=>((a%360)+360)%360;
+const CARD=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const cardOf=a=>CARD[Math.round(norm(a)/22.5)%16];
+
+let S={az:0,tgt:null,trav:0,mov:0,st:"idle",fault:"",aux:[0,0,0,0],adc:0,rssi:-100,
+       heap:0,up:0,ip:"—",host:"rotor",ap:false,cs:"",ver:"—",clients:0,
+       head:"off",heads:0,sw:"antsw",ant:0,locked:false,
+       cal:{ccwAz:180,travel:450,ready:false,feedback:"rheostat"}};
+let CFG=null, token=localStorage.getItem("mtk")||"", ws=null, wsTimer=null, linked=false;
+
+/* ---------------- header navigation ---------------- */
+function setNavCollapsed(collapsed){
+  document.body.classList.toggle("nav-collapsed",collapsed);
+  $("navToggle").setAttribute("aria-expanded",collapsed?"false":"true");
+  const label=collapsed?"Expand menu":"Collapse menu";
+  $("navToggle").setAttribute("aria-label",label);$("navToggle").title=label;
+}
+setNavCollapsed(localStorage.getItem("mnav")==="1");
+$("navToggle").onclick=()=>{
+  const collapsed=!document.body.classList.contains("nav-collapsed");
+  setNavCollapsed(collapsed);localStorage.setItem("mnav",collapsed?"1":"0");
+};
+
+/* ---------------- toast ---------------- */
+function toast(msg,kind){const t=document.createElement("div");t.className="toast "+(kind||"");
+  t.textContent=msg;$("toasts").appendChild(t);setTimeout(()=>t.remove(),4200);}
+
+/* ---------------- browser audio ---------------- */
+let audioCtx=null;
+function unlockAudio(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();}catch(_){}}
+addEventListener("pointerdown",unlockAudio,{passive:true});
+addEventListener("keydown",unlockAudio,{passive:true});
+function playArrivalChime(){
+  if(!audioCtx||audioCtx.state!=="running")return;
+  const now=audioCtx.currentTime;
+  [[0,880,.09],[.13,1320,.14]].forEach(([delay,freq,duration])=>{
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),start=now+delay,end=start+duration;
+    osc.type="sine";osc.frequency.setValueAtTime(freq,start);
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,end);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(end+.01);});
+}
+
+/* ---------------- transport ---------------- */
+function send(o){if(SIM){Sim.cmd(o);return;}
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else toast("Not connected","err");}
+async function api(path,opt){opt=opt||{};opt.headers=Object.assign({"X-Auth":token},opt.headers||{});
+  if(SIM)return Sim.api(path,opt);
+  const r=await fetch(path,opt);
+  if(r.status===401){$("pinModal").classList.add("on");$("pinIn").focus();throw new Error("auth");}
+  if(!r.ok){let msg="HTTP "+r.status;try{const e=await r.clone().json();if(e.err)msg=e.err;}catch(_){try{msg=await r.text()||msg;}catch(__){}}
+    throw new Error(msg);}
+  const ct=r.headers.get("content-type")||"";
+  return ct.includes("json")?r.json():r;}
+function connect(){
+  if(SIM){document.body.classList.add("sim");linked=true;setLink(true);Sim.start();return;}
+  if(ws&&(ws.readyState===0||ws.readyState===1))return;
+  const sock=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?tk="+encodeURIComponent(token));
+  ws=sock;
+  sock.onopen=()=>{if(ws!==sock)return;linked=true;setLink(true);};
+  sock.onclose=()=>{if(ws!==sock)return;ws=null;linked=false;stopAllJog(false);setLink(false);clearTimeout(wsTimer);wsTimer=setTimeout(connect,2000);};
+  sock.onerror=()=>sock.close();
+  sock.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.t==="state")onState(m);
+    else if(m.t==="event")pushEvt(m.ts,m.msg);
+    else if(m.t==="auth"){$("pinModal").classList.add("on");$("pinIn").focus();}
+    else if(m.t==="cfg")loadCfg(m.cfg);};
+}
+function reconnect(){clearTimeout(wsTimer);if(ws){const old=ws;ws=null;old.onclose=null;old.close();}linked=false;setLink(false);connect();}
+function setLink(on){$("linkDot").classList.toggle("on",on);$("offline").classList.toggle("on",!on&&!SIM);updChip();}
+
+/* ---------------- state intake ---------------- */
+let stateSeen=false;
+function onState(m){
+  const prevSt=S.st,prevTgt=S.tgt,hadState=stateSeen;
+  Object.assign(S,m);
+  const arrived=hadState&&prevSt==="settle"&&prevTgt!=null&&S.st==="idle"&&S.tgt==null;
+  stateSeen=true;
+  document.body.classList.toggle("moving",S.mov!==0);
+  document.body.classList.toggle("locked",!!S.locked);
+  updChrome();updChip();updTravel();updAux();updAnt();updDiag();
+  const usable=!!(S.cal&&S.cal.ready)&&!S.locked&&S.st!=="fault";
+  ["goBtn","parkBtn","cwBtn","ccwBtn"].forEach(id=>$(id).disabled=!usable);
+  ["rawCw","rawCcw"].forEach(id=>$(id).disabled=!!S.locked||S.st==="fault");
+  updateParkControl();
+  $("lockBtn").textContent=S.locked?"Unlock":"Lock";
+  $("lockBtn").classList.toggle("locked",!!S.locked);
+  ["clearBtn","calClearBtn","calFault"].forEach(id=>$(id).style.display=S.st==="fault"?"":"none");
+  $("calFault").textContent=S.st==="fault"?"Fault: "+(S.fault||"unknown")+". Clear the fault before raw jogging; stopped endpoint capture remains available.":"";
+  $("ovlBadge").classList.toggle("on",S.trav>360);
+  if(arrived)playArrivalChime();
+}
+function wifiSignal(rssi){
+  const dbm=Number(rssi);
+  if(!Number.isFinite(dbm)||dbm>=0||dbm<=-127)return{bars:0,label:"Unavailable",dbm:null};
+  if(dbm>=-55)return{bars:4,label:"Excellent",dbm};
+  if(dbm>=-67)return{bars:3,label:"Good",dbm};
+  if(dbm>=-75)return{bars:2,label:"Fair",dbm};
+  return{bars:1,label:dbm>=-85?"Weak":"Very weak",dbm};
+}
+function updChrome(){$("csChip").textContent=S.cs;$("csChip").style.display=S.cs?"":"none";
+  $("ipLbl").textContent=(S.ap?"AP · ":"")+(S.ip||"—");
+  $("verLbl").textContent="v"+S.ver;
+  const up=S.up,d=Math.floor(up/86400),h=Math.floor(up%86400/3600),mn=Math.floor(up%3600/60);
+  $("upLbl").textContent="up "+(d?d+"d ":"")+h+"h "+mn+"m";
+  const sig=wifiSignal(S.rssi),icon=$("rssiSvg");
+  [...icon.children].forEach((r,i)=>r.classList.toggle("on",i<sig.bars));
+  const desc=sig.dbm==null?"Wi-Fi signal unavailable":`Wi-Fi signal: ${sig.dbm} dBm · ${sig.label} (${sig.bars}/4 bars)`;
+  icon.setAttribute("aria-label",desc);icon.setAttribute("title",desc);
+  $("rssiLbl").textContent=sig.dbm==null?"—":sig.dbm;$("rssiLbl").title=desc;}
+function updChip(){const c=$("stChip"),tx=$("stTxt");c.className="stchip";
+  if(!linked){tx.textContent="Offline";}
+  else if(S.st==="fault"){c.classList.add("fault");tx.textContent="Fault · "+(S.fault||"");}
+  else if(S.mov!==0){c.classList.add("move");tx.textContent=S.mov>0?"Rotating CW":"Rotating CCW";}
+  else if(S.st==="settle"){c.classList.add("move");tx.textContent="Settling";}
+  else if(S.locked){c.classList.add("locked");tx.textContent="Motor locked";}
+  else{c.classList.add("idle");tx.textContent=S.tgt!=null?"Holding":"Idle";}
+  const wantHead=(S.head==="yaesu-g450")||(S.heads>0)||(CFG&&CFG.hw&&CFG.hw.head==="yaesu-g450");
+  const hc=$("headChip"),ht=$("headTxt");
+  if(hc){hc.style.display=wantHead?"":"none";
+    hc.className="stchip head"+(S.heads>0?"":" wait");
+    ht.textContent=S.heads>0?"Shack box linked":"Shack box offline";}}
+function updTravel(){const T=S.cal.travel||450,p=clamp(S.trav/T*100,0,100);
+  $("travFill").style.width=p+"%";$("travKnob").style.left=p+"%";
+  const ow=clamp((T-360)/T*100,0,100)+"%";
+  $("ovlZone").style.width=ow;$("ovlZoneL").style.width=ow;
+  $("travTxt").textContent=Math.round(S.trav)+"° / "+T+"°";}
+
+/* ---------------- dial ---------------- */
+const NS="http://www.w3.org/2000/svg";
+function el(n,at,parent){const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);
+  (parent||dial).appendChild(e);return e;}
+const dial=$("dial"),CX=220,CY=220;
+const pol=(r,a)=>[CX+r*Math.sin(a*D),CY-r*Math.cos(a*D)];
+let needleG,tgtG,dragG,azText,cardText,ovlArc;
+function buildDial(){
+  const defs=el("defs",{});
+  defs.innerHTML=
+   '<radialGradient id="face" cx="50%" cy="42%" r="65%">'+
+   '<stop offset="0%" stop-color="#1d2129"/><stop offset="72%" stop-color="#161a20"/><stop offset="100%" stop-color="#111419"/></radialGradient>'+
+   '<linearGradient id="ndl" x1="0" y1="0" x2="0" y2="1">'+
+   '<stop offset="0%" stop-color="#ff6b6e"/><stop offset="100%" stop-color="#c62f35"/></linearGradient>'+
+   '<radialGradient id="hub" cx="38%" cy="35%" r="80%">'+
+   '<stop offset="0%" stop-color="#4a5464"/><stop offset="100%" stop-color="#20252d"/></radialGradient>';
+  el("circle",{cx:CX,cy:CY,r:214,fill:"#0a0c0f",stroke:"#333b47","stroke-width":1.5});
+  el("circle",{cx:CX,cy:CY,r:206,fill:"url(#face)",stroke:"#262c35","stroke-width":1});
+  // etched compass rose — two faint 4-point stars
+  let rp="";for(let i=0;i<8;i++){const[x,y]=pol(i%2?24:126,i*45);rp+=x+","+y+" ";}
+  el("polygon",{points:rp.trim(),fill:"#dde2ea",opacity:.05});
+  let rp2="";for(let i=0;i<8;i++){const[x,y]=pol(i%2?20:86,i*45+45);rp2+=x+","+y+" ";}
+  el("polygon",{points:rp2.trim(),fill:"#dde2ea",opacity:.035});
+  ovlArc=el("path",{fill:"none",class:"accS","stroke-width":3,opacity:.35,"stroke-linecap":"round"});
+  // ticks
+  for(let a=0;a<360;a+=5){const maj=a%30===0,mid=a%10===0;
+    const r1=196,r2=r1-(maj?16:mid?10:6);
+    const[x1,y1]=pol(r1,a),[x2,y2]=pol(r2,a);
+    el("line",{x1,y1,x2,y2,stroke:maj?"#98a2b1":"#5f6a79","stroke-width":maj?2.2:mid?1.3:.8});}
+  for(let a=0;a<360;a+=30){const card={0:"N",90:"E",180:"S",270:"W"}[a];
+    const[x,y]=pol(card?155:158,a);
+    const t=el("text",{x,y:y+(card?7:5),"text-anchor":"middle",fill:card?"#dde2ea":"#5f6a79",
+      "font-size":card?21:12.5,"font-weight":card?700:400,"font-family":"inherit"});
+    t.textContent=card||a;}
+  el("polygon",{points:CX+",14 "+(CX-7)+",30 "+(CX+7)+",30",class:"accF"}); // north lubber
+  // target marker
+  tgtG=el("g",{opacity:0});
+  el("line",{x1:CX,y1:CY,x2:CX,y2:CY-196,class:"accS","stroke-width":1,
+    "stroke-dasharray":"3 5",opacity:.5},tgtG);
+  el("polygon",{points:CX+",32 "+(CX-6.5)+",20 "+(CX+6.5)+",20",class:"accF"},tgtG);
+  // drag ghost
+  dragG=el("g",{opacity:0});
+  el("line",{x1:CX,y1:CY,x2:CX,y2:CY-200,stroke:"#dde2ea","stroke-width":1,opacity:.55},dragG);
+  // needle
+  needleG=el("g",{});
+  el("polygon",{points:CX+",72 "+(CX+7)+",214 "+(CX-7)+",214",fill:"url(#ndl)"},needleG);
+  el("polygon",{points:(CX-5)+",214 "+(CX+5)+",214 "+(CX+3.5)+",272 "+(CX-3.5)+",272",fill:"#3a414d"},needleG);
+  el("circle",{cx:CX,cy:CY,r:13,fill:"url(#hub)",stroke:"#4a5464","stroke-width":1},needleG);
+  el("circle",{cx:CX,cy:CY,r:3.5,fill:"#12151a"},needleG);
+  // digital window
+  el("rect",{x:CX-70,y:288,width:140,height:56,rx:9,fill:"#0a0c0f",stroke:"#333b47","stroke-width":1});
+  azText=el("text",{x:CX,y:329,"text-anchor":"middle",class:"lcd","font-size":36,
+    "font-weight":700,"font-family":"Cascadia Mono,Consolas,monospace","letter-spacing":1});
+  cardText=el("text",{x:CX,y:362,"text-anchor":"middle",fill:"#5f6a79","font-size":11.5,
+    "letter-spacing":3,"font-family":"inherit"});
+  azText.textContent="---°";cardText.textContent="";
+}
+function updOvlArc(){const T=(S.cal&&S.cal.travel||450)-360;if(T<=0){ovlArc.setAttribute("d","");return;}
+  const a0=S.cal.ccwAz,a1=a0+T,[x1,y1]=pol(203,a0),[x2,y2]=pol(203,a1);
+  ovlArc.setAttribute("d",`M${x1} ${y1} A203 203 0 ${T>180?1:0} 1 ${x2} ${y2}`);}
+let dispAz=0,dialInit=false;
+function tickDial(){
+  if(!dialInit&&S.st){dispAz=S.az;dialInit=true;}
+  let d=((S.az-dispAz+540)%360)-180;
+  dispAz+=Math.abs(d)<.05?d:d*.12;
+  needleG.setAttribute("transform",`rotate(${dispAz} ${CX} ${CY})`);
+  if(!aiming){
+    azText.textContent=String(Math.round(norm(S.az))).padStart(3,"0")+"°";
+    cardText.textContent=cardOf(S.az);
+  }
+  if(S.tgt!=null){tgtG.setAttribute("opacity",1);
+    tgtG.setAttribute("transform",`rotate(${S.tgt} ${CX} ${CY})`);}
+  else tgtG.setAttribute("opacity",0);
+  updOvlArc();
+  requestAnimationFrame(tickDial);}
+/* dial pointer aiming */
+let aiming=false;
+function evAz(e){const r=dial.getBoundingClientRect(),
+  x=(e.clientX-r.left)/r.width*440-CX,y=(e.clientY-r.top)/r.height*440-CY;
+  return norm(Math.atan2(x,-y)/D);}
+dial.addEventListener("pointerdown",e=>{aiming=true;dial.setPointerCapture(e.pointerId);
+  dragG.setAttribute("opacity",1);dragMove(e);});
+dial.addEventListener("pointermove",e=>{if(aiming)dragMove(e);});
+function dragMove(e){const a=Math.round(evAz(e));
+  dragG.setAttribute("transform",`rotate(${a} ${CX} ${CY})`);
+  azText.textContent=String(a).padStart(3,"0")+"°";cardText.textContent=cardOf(a);}
+dial.addEventListener("pointerup",e=>{if(!aiming)return;aiming=false;
+  dragG.setAttribute("opacity",0);const a=Math.round(evAz(e));
+  $("tgtIn").value=a;
+  if(CFG&&Number(CFG.ui.clickGo))doGoto(a);});
+dial.addEventListener("pointercancel",()=>{aiming=false;dragG.setAttribute("opacity",0);});
+
+/* ---------------- commands ---------------- */
+function doGoto(a){if(S.locked){toast("Motor control is locked","warn");return;}
+  if(!(S.cal&&S.cal.ready)){toast("Capture both calibration endpoints first","warn");return;}
+  stopAllJog(false);a=norm(Math.round(a));send({c:"goto",az:a});}
+$("goBtn").onclick=()=>{const v=parseFloat($("tgtIn").value);
+  if(isNaN(v)){toast("Enter a bearing 0–359°","warn");return;}doGoto(v);};
+$("tgtIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("goBtn").click();});
+$("stopBtn").onclick=()=>stopAllJog(true);
+function parkEnabled(){return !!(CFG&&CFG.ui&&CFG.ui.parkEnabled);}
+function updateParkControl(){
+  $("parkBtn").style.display=parkEnabled()?"":"none";
+  $("secondaryActions").style.display=parkEnabled()||S.st==="fault"?"flex":"none";
+}
+function requestPark(){if(!parkEnabled())return;stopAllJog(false);send({c:"park"});}
+$("parkBtn").onclick=requestPark;
+$("lockBtn").onclick=async()=>{const locked=!S.locked;if(locked)stopAllJog(true);
+  try{const r=await api("/api/lock",{method:"POST",body:JSON.stringify({locked}),headers:{"Content-Type":"application/json"}});
+    S.locked=!!r.locked;onState(S);toast(S.locked?"Motor control locked":"Motor control unlocked","ok");
+  }catch(e){if(e.message!=="auth")toast("Lock change failed: "+e.message,"err");}};
+$("clearBtn").onclick=$("calClearBtn").onclick=()=>{stopAllJog(true);send({c:"clear"});};
+let pointerJog=null,kJog=0;
+const keyJog={ArrowLeft:false,ArrowRight:false};
+function clearJogClasses(){document.querySelectorAll(".btn.hold.on").forEach(b=>b.classList.remove("on"));}
+function stopAllJog(notify=true){
+  pointerJog=null;keyJog.ArrowLeft=keyJog.ArrowRight=false;kJog=0;clearJogClasses();
+  if(notify&&linked)send({c:"stop"});
+}
+function holdBtn(btn,dir,raw){
+  const on=e=>{e.preventDefault();
+    if(pointerJog)stopAllJog(true);
+    try{btn.setPointerCapture(e.pointerId);}catch(_){}
+    pointerJog={btn,dir,raw:!!raw,id:e.pointerId};btn.classList.add("on");
+    send({c:"jog",d:dir,on:true,raw:!!raw});};
+  const off=e=>{if(!pointerJog||pointerJog.btn!==btn||e&&pointerJog.id!==e.pointerId)return;
+    pointerJog=null;btn.classList.remove("on");send({c:"jog",d:dir,on:false,raw:!!raw});};
+  btn.addEventListener("pointerdown",on);
+  btn.addEventListener("pointerup",off);btn.addEventListener("pointercancel",off);
+  btn.addEventListener("lostpointercapture",off);
+  btn.addEventListener("contextmenu",e=>e.preventDefault());}
+holdBtn($("cwBtn"),1);holdBtn($("ccwBtn"),-1);
+holdBtn($("rawCw"),1,true);holdBtn($("rawCcw"),-1,true);
+$("rawStop").onclick=()=>stopAllJog(true);
+/* keyboard */
+function syncKeyJog(){
+  const next=keyJog.ArrowLeft===keyJog.ArrowRight?0:(keyJog.ArrowRight?1:-1);
+  if(next===kJog)return;
+  const old=kJog;kJog=next;clearJogClasses();
+  if(old)send({c:"jog",d:old,on:false});
+  if(next){const b=$(next>0?"cwBtn":"ccwBtn");b.classList.add("on");send({c:"jog",d:next,on:true});}
+}
+addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();
+    if(S.locked){toast("Motor control is locked","warn");return;}
+    if(!(S.cal&&S.cal.ready)){toast("Capture both calibration endpoints first","warn");return;}
+    keyJog[e.key]=true;syncKeyJog();}
+  else if(e.key==="Escape"||e.key===" "){e.preventDefault();stopAllJog(true);}
+  else if(e.key==="g"){switchView("control");$("tgtIn").focus();e.preventDefault();}
+  else if(e.key==="p"){requestPark();}
+  else if(/^[1-9]$/.test(e.key)&&CFG&&CFG.presets){const p=CFG.presets[+e.key-1];if(p)doGoto(p.az);}});
+addEventListener("keyup",e=>{
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();keyJog[e.key]=false;syncKeyJog();}});
+/* Losing focus releases only a held jog: a hidden window can't see the button
+   come up. A heading move (goto/park) keeps running when minimized; use Stop. */
+function releaseHeldJog(){stopAllJog(!!(pointerJog||kJog));}
+addEventListener("blur",releaseHeldJog);
+addEventListener("pagehide",releaseHeldJog);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseHeldJog();});
+/* jog heartbeat */
+setInterval(()=>{const j=pointerJog|| (kJog?{dir:kJog,raw:false}:null);
+  if(j&&linked)send({c:"jog",d:j.dir,on:true,raw:j.raw});},400);
+
+/* ---------------- presets ---------------- */
+function renderPresets(){const g=$("preGrid");g.innerHTML="";
+  const ps=(CFG&&CFG.presets)||[];
+  $("preHint").style.display=ps.length?"none":"";
+  ps.forEach((p,i)=>{const d=document.createElement("div");d.className="pre";
+    d.innerHTML=`<div class="n"></div><div class="d"></div><button class="x">×</button>`+
+      (i<9?`<span class="hk">${i+1}</span>`:"");
+    d.querySelector(".n").textContent=p.n;
+    d.querySelector(".d").textContent=Math.round(p.az)+"°";
+    d.onclick=e=>{if(e.target.classList.contains("x"))return;
+      if(document.body.classList.contains("preedit")){$("preNm").value=p.n;$("preDg").value=p.az;
+        $("preEditor").classList.add("on");$("preEditor").dataset.idx=i;}
+      else doGoto(p.az);};
+    d.querySelector(".x").onclick=()=>{ps.splice(i,1);savePresets();};
+    g.appendChild(d);});
+  const add=document.createElement("div");add.className="pre add";
+  add.innerHTML='<div class="n">add</div><div class="d">+</div>';
+  add.onclick=()=>{$("preNm").value="";$("preDg").value=Math.round(norm(S.az));
+    delete $("preEditor").dataset.idx;$("preEditor").classList.add("on");$("preNm").focus();};
+  g.appendChild(add);}
+$("preEdit").onclick=()=>{const on=document.body.classList.toggle("preedit");
+  $("preEdit").classList.toggle("on",on);if(!on)$("preEditor").classList.remove("on");};
+$("preSave").onclick=()=>{if(!CFG)return;
+  const n=$("preNm").value.trim(),az=norm(parseFloat($("preDg").value));
+  if(!n||isNaN(az)){toast("Name and bearing required","warn");return;}
+  const ps=CFG.presets,i=$("preEditor").dataset.idx;
+  if(i!==undefined)ps[+i]={n,az};else{if(ps.length>=12){toast("12 presets max","warn");return;}ps.push({n,az});}
+  $("preEditor").classList.remove("on");savePresets();};
+function savePresets(){renderPresets();
+  api("/api/settings",{method:"POST",body:JSON.stringify({presets:CFG.presets}),
+    headers:{"Content-Type":"application/json"}})
+   .then(()=>toast("Presets saved","ok")).catch(()=>{});}
+
+/* ---------------- DX calc ---------------- */
+function gridLL(g){g=(g||"").trim().toUpperCase();
+  if(!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g))return null;
+  let lon=(g.charCodeAt(0)-65)*20-180, lat=(g.charCodeAt(1)-65)*10-90;
+  lon+=+g[2]*2; lat+=+g[3];
+  if(g.length===6){lon+=(g.charCodeAt(4)-65)/12+1/24;lat+=(g.charCodeAt(5)-65)/24+1/48;}
+  else{lon+=1;lat+=.5;}
+  return{lat,lon};}
+function bearing(a,b){const f1=a.lat*D,f2=b.lat*D,dl=(b.lon-a.lon)*D;
+  const y=Math.sin(dl)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);
+  const brg=norm(Math.atan2(y,x)/D);
+  const d=Math.acos(clamp(Math.sin(f1)*Math.sin(f2)+Math.cos(f1)*Math.cos(f2)*Math.cos(dl),-1,1))*6371.2;
+  return{brg,d};}
+let dxSp=null,dxLp=null;
+$("dxCalc").onclick=()=>{const home=gridLL(CFG&&CFG.station.grid),dx=gridLL($("dxGrid").value);
+  if(!home){toast("Set your home grid in Settings → Station","warn");return;}
+  if(!dx){toast("Invalid grid square","warn");return;}
+  const r=bearing(home,dx);dxSp=Math.round(r.brg);dxLp=Math.round(norm(r.brg+180));
+  $("dxDist").textContent=Math.round(r.d).toLocaleString()+" km";
+  $("dxSp").textContent=dxSp+"°";$("dxLp").textContent=dxLp+"°";
+  $("dxOut").classList.add("on");};
+$("dxGrid").addEventListener("keydown",e=>{if(e.key==="Enter")$("dxCalc").click();});
+$("goSp").onclick=()=>{if(dxSp!=null)doGoto(dxSp);};
+$("goLp").onclick=()=>{if(dxLp!=null)doGoto(dxLp);};
+
+/* ---------------- antenna and accessory outputs (CH3–CH6) ---------------- */
+function outputProfile(){const p=Number(CFG&&CFG.hw&&CFG.hw.antPorts);return p===1||p===2?p:4;}
+function isAbProfile(){return outputProfile()===1;}
+function antPortCount(){return outputProfile()===4?4:2;}
+function outputName(i,fallback){
+  const aux=(CFG&&CFG.aux)||[];
+  return (aux[i]&&aux[i].name)||fallback;
+}
+function configuredOutputName(i){
+  const aux=(CFG&&CFG.aux)||[],name=aux[i]&&aux[i].name;
+  return typeof name==="string"?name.trim():"";
+}
+function buildAux(){
+  const section=$("auxSection"),rows=$("auxRows"),profile=outputProfile(),split=profile!==4;
+  section.style.display="none";rows.innerHTML="";
+  if(!split)return;
+  const first=profile===1?1:2;
+  for(let i=first;i<4;i++){
+    const nameIdx=profile===1?i+1:i,name=configuredOutputName(nameIdx);if(!name)continue;
+    const b=document.createElement("button");b.className="btn";b.dataset.i=i;
+    b.textContent=name;b.setAttribute("aria-pressed","false");
+    b.onclick=()=>send({c:"aux",i,on:!(S.aux&&S.aux[i])});
+    rows.appendChild(b);
+  }
+  section.style.display=rows.children.length?"":"none";
+  updAux();
+}
+function updAux(){
+  $("auxRows").querySelectorAll(".btn[data-i]").forEach(b=>{
+    const on=!!(S.aux&&S.aux[+b.dataset.i]);
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function antName(p){
+  return outputName(p-1,"ANT "+p);
+}
+function buildAnt(){
+  const g=$("antGrid"), card=$("antCard");
+  card.style.display=""; g.innerHTML="";
+  const ports=antPortCount();
+  for(let p=1;p<=ports;p++){const b=document.createElement("button");b.className="btn";
+    b.dataset.p=p;b.textContent=antName(p);
+    b.setAttribute("aria-pressed","false");
+    b.onclick=()=>send({c:"ant",p:isAbProfile()?p:(S.ant||0)===p?0:p}); g.appendChild(b);}
+}
+function updAnt(){
+  $("antGrid").querySelectorAll(".btn[data-p]").forEach(b=>{
+    const on=+b.dataset.p===(S.ant||0);
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");});
+}
+
+/* ---------------- views ---------------- */
+function switchView(v){document.querySelectorAll("nav button").forEach(b=>
+    b.classList.toggle("act",b.dataset.v===v));
+  document.querySelectorAll("section.view").forEach(s=>
+    s.classList.toggle("act",s.id==="view-"+v));}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+
+/* ---------------- themes ---------------- */
+const THEMES={amber:"#f0a63c",green:"#3fe083",ice:"#58b7ff",night:"#e5484d"};
+const ORIG={"--bg":"#0d0f12","--panel":"#15181d","--panel2":"#1b1f26","--inset":"#0a0c0f",
+  "--line":"#262c35","--line2":"#333b47","--ink":"#dde2ea","--ink2":"#98a2b1","--ink3":"#5f6a79"};
+function hexHS(hex){
+  let r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+  if(isNaN(r+g+b))return[35,85];
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d>0){if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
+  const l=(mx+mn)/2,s=d?d/(1-Math.abs(2*l-1))*100:0;
+  return[Math.round(h),Math.round(s)];}
+function applyTheme(name,accent){
+  if(!THEMES[name]&&name!=="custom")name="amber";
+  const a=name==="custom"?(accent||"#f0a63c"):THEMES[name];
+  const R=document.documentElement.style,[h,s]=hexHS(a);
+  R.setProperty("--amber",a);
+  R.setProperty("--amber2",`hsl(${h} ${Math.min(s,92)}% 70%)`);
+  R.setProperty("--amber-dim",`hsl(${h} 80% 55% / .13)`);
+  if(name==="amber"){for(const k in ORIG)R.setProperty(k,ORIG[k]);}
+  else{const ts=Math.round(Math.min(s*.3,13));
+    R.setProperty("--bg",`hsl(${h} ${ts}% 6%)`);
+    R.setProperty("--inset",`hsl(${h} ${ts}% 4.2%)`);
+    R.setProperty("--panel",`hsl(${h} ${ts}% 9.3%)`);
+    R.setProperty("--panel2",`hsl(${h} ${ts}% 12.5%)`);
+    R.setProperty("--line",`hsl(${h} ${ts}% 17%)`);
+    R.setProperty("--line2",`hsl(${h} ${ts}% 23%)`);
+    R.setProperty("--ink",`hsl(${h} 12% 88%)`);
+    R.setProperty("--ink2",`hsl(${h} 9% 66%)`);
+    R.setProperty("--ink3",`hsl(${h} 7% 45%)`);}
+  try{localStorage.setItem("mth",JSON.stringify({t:name,a}))}catch(e){}
+  document.querySelectorAll(".themeb").forEach(b=>b.classList.toggle("on",b.dataset.th===name));
+  const af=$("accentFld");if(af)af.style.display=name==="custom"?"":"none";
+}
+document.querySelectorAll(".themeb").forEach(b=>b.onclick=()=>{
+  $("themeIn").value=b.dataset.th;
+  applyTheme(b.dataset.th,$("accentIn").value);});
+$("accentIn").addEventListener("input",()=>{
+  if($("themeIn").value==="custom")applyTheme("custom",$("accentIn").value);});
+try{const m=JSON.parse(localStorage.getItem("mth"));if(m&&m.t)applyTheme(m.t,m.a);}catch(e){}
+
+/* ---------------- rotator models ---------------- */
+const MODELS={
+ g450adc:{n:"Yaesu G-450ADC / DC series",travel:450,
+   note:"4-wire DC motor. Pins 4–5 motor, pins 2–3 pot as a 500 Ω rheostat. CH1/CH2 H-bridge."},
+ g450a:{n:"Yaesu G-450A / G-450C / G-650A",travel:450,
+   note:"UNTESTED. 24 VAC dual-winding motor — CH1 COM/CH2 COM = transformer hot, NO to the two windings, NC empty. Not an H-bridge."},
+ hamiv:{n:"Hy-Gain Ham-IV / T2X",travel:360,
+   note:"NOT SUPPORTED AS WIRED. The pot shares a terminal with the AC motor return, and this board does not release the brake. See Wiring → Other rotators."},
+ cd45:{n:"Hy-Gain CD-45II / AR-40",travel:360,
+   note:"UNTESTED. AC motor — see Wiring → Other rotators before connecting anything."},
+ custom:{n:"Custom / other",travel:450,
+   note:"UNTESTED. Needs a reversible motor and a feedback pot with its own wires. Set travel to match your unit."}};
+(function(){const s=$("modelSel");
+  for(const k in MODELS){const o=document.createElement("option");
+    o.value=k;o.textContent=MODELS[k].n;s.appendChild(o);}
+  s.onchange=()=>{const m=MODELS[s.value];if(!m)return;
+    $("modelIn").value=s.value;
+    document.querySelector('[data-bind="cal.travel"]').value=m.travel;
+    syncModelNote();};})();
+function syncModelNote(){const m=MODELS[$("modelSel").value];$("modelNote").textContent=m?m.note:"";}
+
+function syncOutputSettings(){
+  const value=Number($("antPortsSel").value),profile=value===1||value===2?value:4,ab=profile===1;
+  $("outputNamesLabel").textContent=profile===4?"Antenna port names":"Antenna and accessory names";
+  $("outField4").style.display=ab?"":"none";
+  for(let i=0;i<5;i++){
+    if(ab){
+      const accessory=i>=2,ch=accessory?i+2:3;
+      $("outLabel"+i).textContent="CH"+ch+" · "+(accessory?"accessory "+(i-1):(i===0?"NC · antenna 1":"NO · antenna 2"));
+      $("outName"+i).placeholder=accessory?"ACC "+(i-1):"ANT "+(i+1);
+    }else if(i<4){
+      const accessory=profile===2&&i>=2;
+      $("outLabel"+i).textContent="CH"+(i+3)+" · "+(accessory?"accessory "+(i-1):"antenna port "+(i+1));
+      $("outName"+i).placeholder=accessory?"ACC "+(i-1):"ANT "+(i+1);
+    }
+  }
+}
+$("antPortsSel").addEventListener("change",syncOutputSettings);
+
+/* ---------------- settings binding ---------------- */
+document.querySelectorAll(".fld input[title],.fld select[title],.chkrow input[title]").forEach(input=>{
+  const parent=input.closest(".fld,.chkrow");if(parent)parent.title=input.title;
+});
+function getPath(o,p){return p.split(".").reduce((a,k)=>a==null?a:a[k],o);}
+function setPath(o,p,v){const ks=p.split("."),last=ks.pop();
+  const t=ks.reduce((a,k)=>a[k]=a[k]??{},o);t[last]=v;}
+function syncPinStatus(){
+  const set=!!(CFG&&CFG.sec&&CFG.sec.pinSet),status=$("pinStatus");
+  status.textContent=set?"PIN set":"Not set";status.classList.toggle("on",set);
+  $("pinSet").placeholder=set?"PIN set — enter replacement":"Not set";
+  $("pinSave").textContent=set?"Change PIN":"Set PIN";$("pinClear").disabled=!set;
+}
+function loadCfg(cfg){CFG=cfg;
+  document.querySelectorAll("[data-bind]").forEach(inp=>{
+    const v=getPath(CFG,inp.dataset.bind);if(v===undefined)return;
+    if(inp.type==="checkbox")inp.checked=!!Number(v)||v===true;
+    else if(inp.tagName==="SELECT")inp.value=(v===true?1:v===false?0:v);
+    else inp.value=v;});
+  syncOutputSettings();syncPinStatus();renderPresets();buildAux();buildAnt();updateParkControl();
+  const hg=CFG.station.grid;
+  $("dxHome").textContent=hg?("From "+hg.toUpperCase()):"Home grid not set — add it in Settings → Station.";
+  $("calCcwRaw").textContent=CFG.cal.adcCcw;$("calCwRaw").textContent=CFG.cal.adcCw;
+  applyTheme((CFG.ui&&CFG.ui.theme)||"amber",(CFG.ui&&CFG.ui.accent)||"#f0a63c");
+  if(CFG.cal.model&&MODELS[CFG.cal.model]){$("modelSel").value=CFG.cal.model;}
+  syncModelNote();
+  updChip();}
+function collect(section){const out={};
+  document.querySelectorAll(`[data-bind^="${section}."]`).forEach(inp=>{
+    let v;if(inp.type==="checkbox")v=inp.checked;
+    else if(inp.type==="number")v=parseFloat(inp.value)||0;
+    else v=inp.value;
+    if(inp.tagName==="SELECT")v=(inp.value==="0"||inp.value==="1")?!!Number(inp.value):inp.value;
+    setPath(out,inp.dataset.bind,v);});
+  return out[section]!==undefined?{[section]:out[section]}:out;}
+document.querySelectorAll("[data-save]").forEach(btn=>btn.onclick=async()=>{
+  const sec=btn.dataset.save;
+  if(sec==="cal"&&!document.querySelector('[data-bind="cal.curveRatio"]').reportValidity())return;
+  let body=collect(sec);
+  if(sec==="station")Object.assign(body,collect("ui"),collect("hw"));
+  if(sec==="cal")Object.assign(body,collect("hw"));
+  if(sec==="hw")Object.assign(body,collect("aux"));
+  if(sec==="hw"&&body.aux)body.aux=[0,1,2,3,4].map(i=>({en:true,name:(body.aux[i]&&body.aux[i].name)||""}));
+  try{const r=await api("/api/settings",{method:"POST",body:JSON.stringify(body),
+      headers:{"Content-Type":"application/json"}});
+    toast(sec==="wifi"?"Saved — rebooting to join network…":"Settings saved","ok");
+    if(r&&r.cfg)loadCfg(r.cfg);buildAux();buildAnt();
+  }catch(e){if(e.message!=="auth")toast("Save failed: "+e.message,"err");}});
+/* calibration */
+$("capCcw").onclick=()=>capCal("ccw");$("capCw").onclick=()=>capCal("cw");
+async function capCal(pt){try{const r=await api("/api/cal",{method:"POST",
+    body:JSON.stringify({point:pt}),headers:{"Content-Type":"application/json"}});
+  toast("Captured "+pt.toUpperCase()+" end = "+r.raw,"ok");
+  if(pt==="ccw")$("calCcwRaw").textContent=r.raw;else $("calCwRaw").textContent=r.raw;
+  await fetchCfg();
+  }catch(e){if(e.message!=="auth")toast("Capture failed: "+e.message,"err");}}
+
+/* wifi scan */
+$("scanBtn").onclick=async()=>{$("scanList").classList.add("on");
+  $("scanList").innerHTML="<button disabled>Scanning…</button>";
+  try{let r=await api("/api/scan");let tries=0;
+    while(r.status==="scanning"&&tries++<15){await new Promise(s=>setTimeout(s,800));r=await api("/api/scan");}
+    $("scanList").innerHTML="";
+    (r.nets||[]).forEach(n=>{const b=document.createElement("button");
+      b.innerHTML=`<span></span><span class="db"></span>`;
+      b.firstChild.textContent=n.ssid;b.lastChild.textContent=n.rssi+" dBm"+(n.sec?" · sec":"");
+      b.onclick=()=>{document.querySelector('[data-bind="wifi.ssid"]').value=n.ssid;
+        $("scanList").classList.remove("on");};
+      $("scanList").appendChild(b);});
+  }catch(e){$("scanList").innerHTML="<button disabled>Scan failed</button>";}};
+
+/* security */
+async function loginWithPin(p){
+  const r=await(SIM?Sim.api("/api/login"):fetch("/api/login",{method:"POST",
+    body:JSON.stringify({pin:p}),headers:{"Content-Type":"application/json"}}).then(async x=>{
+      if(!x.ok){let m="Wrong PIN";try{const j=await x.json();if(j.err)m=j.err;}catch(_){}throw new Error(m);}return x.json();}));
+  token=r.token;localStorage.setItem("mtk",token);$("pinModal").classList.remove("on");reconnect();fetchCfg();
+}
+$("pinSave").onclick=async()=>{const p=$("pinSet").value.trim();
+  if(!/^\d{4,8}$/.test(p)){toast("PIN must be 4–8 digits","warn");return;}
+  try{await api("/api/settings",{method:"POST",body:JSON.stringify({sec:{pin:p}}),
+    headers:{"Content-Type":"application/json"}});await loginWithPin(p);
+    if(CFG&&CFG.sec)CFG.sec.pinSet=true;syncPinStatus();
+    toast("PIN set; sessions renewed","ok");$("pinSet").value="";}catch(e){toast("PIN update failed: "+e.message,"err");}};
+$("pinClear").onclick=async()=>{try{await api("/api/settings",{method:"POST",
+  body:JSON.stringify({sec:{pin:""}}),headers:{"Content-Type":"application/json"}});
+  token="";localStorage.removeItem("mtk");if(CFG&&CFG.sec)CFG.sec.pinSet=false;syncPinStatus();
+  reconnect();toast("PIN cleared","ok");}catch(e){if(e.message!=="auth")toast("PIN clear failed: "+e.message,"err");}};
+$("pinGo").onclick=async()=>{try{
+  await loginWithPin($("pinIn").value);toast("Unlocked","ok");
+  }catch(e){toast(e.message||"Wrong PIN","err");$("pinIn").value="";$("pinIn").focus();}};
+$("pinIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinGo").click();});
+
+/* system */
+$("rebootBtn").onclick=()=>{if(confirm("Reboot the controller?"))
+  api("/api/reboot",{method:"POST"}).then(()=>toast("Rebooting…","warn")).catch(()=>{});};
+$("fdrBtn").onclick=()=>{if(confirm("Factory reset erases ALL settings including Wi-Fi. Continue?"))
+  api("/api/factory",{method:"POST"}).then(()=>toast("Factory reset — device returns to setup AP","warn")).catch(()=>{});};
+$("bakBtn").onclick=()=>{if(SIM){toast("Demo mode","warn");return;}
+  const a=document.createElement("a");a.href="/api/backup?tk="+token;a.download="meridian-backup.json";a.click();};
+$("resBtn").onclick=()=>$("resFile").click();
+$("resFile").onchange=async()=>{const f=$("resFile").files[0];if(!f)return;
+  try{await api("/api/restore",{method:"POST",body:await f.text(),
+    headers:{"Content-Type":"application/json"}});
+    toast("Restored — rebooting…","ok");}catch(e){toast("Restore failed","err");}};
+$("otaBtn").onclick=()=>{const f=$("otaFile").files[0];
+  if(!f){toast("Choose a .bin file first","warn");return;}
+  if(SIM){toast("Demo mode","warn");return;}
+  if(!confirm("Flash "+f.name+" ("+Math.round(f.size/1024)+" KB)?"))return;
+  const x=new XMLHttpRequest();x.open("POST","/api/update");x.setRequestHeader("X-Auth",token);
+  $("otaBar").style.display="";$("otaBar").value=0;
+  x.upload.onprogress=e=>{if(e.lengthComputable)$("otaBar").value=e.loaded/e.total*100;};
+  x.onload=()=>{if(x.status===200){toast("Flashed — rebooting…","ok");}
+    else toast("Update failed: "+x.responseText,"err");$("otaBar").style.display="none";};
+  x.onerror=()=>{toast("Update failed","err");$("otaBar").style.display="none";};
+  const fd=new FormData();fd.append("firmware",f);x.send(fd);};
+
+/* ---------------- diagnostics ---------------- */
+const DIAG=[["Azimuth",()=>norm(S.az).toFixed(1)+"°"],["Travel",()=>S.trav.toFixed(1)+"° / "+(S.cal.travel||450)+"°"],
+ ["Raw ADC",()=>S.adc],["Calibration",()=>S.cal&&S.cal.ready?"ready":"ENDPOINTS REQUIRED"],["Motor lock",()=>S.locked?"LOCKED":"unlocked"],["Target",()=>S.tgt==null?"—":Math.round(S.tgt)+"°"],
+ ["Motor",()=>S.mov>0?"CW":S.mov<0?"CCW":"stopped"],["State",()=>S.st+(S.fault?" · "+S.fault:"")],
+ ["Wi-Fi RSSI",()=>S.rssi+" dBm"],["IP / mode",()=>S.ip+(S.ap?" (AP)":"")],
+ ["Hostname",()=>S.host+".local"],["Clients",()=>S.clients],
+ ["Shack translator",()=>(S.heads||0)+" linked"+(S.head==="yaesu-g450"?"":" (standalone)")],
+ ["Uptime",()=>Math.floor(S.up/3600)+"h "+Math.floor(S.up%3600/60)+"m "+Math.floor(S.up%60)+"s"],
+ ["Last restart",()=>S.reset||"unavailable"],
+ ["Free heap",()=>Math.round(S.heap/1024)+" KB"],["Firmware",()=>"v"+S.ver]];
+function buildDiag(){const t=$("diagKv");t.innerHTML="";
+  DIAG.forEach(([k])=>{const tr=document.createElement("tr");
+    tr.innerHTML="<td></td><td>—</td>";tr.firstChild.textContent=k;t.appendChild(tr);});}
+function updDiag(){if(!$("view-diag").classList.contains("act"))
+  {$("rawAdc").textContent=S.adc;return;}
+  [...$("diagKv").rows].forEach((tr,i)=>tr.cells[1].textContent=DIAG[i][1]());
+  $("rawAdc").textContent=S.adc;}
+function pushEvt(ts,msg){const d=document.createElement("div");
+  const h=Math.floor(ts/3600),m=Math.floor(ts%3600/60),s=Math.floor(ts%60);
+  d.innerHTML='<span class="ts"></span><span></span>';
+  d.firstChild.textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  d.lastChild.textContent=msg;
+  const log=$("evtLog");log.appendChild(d);log.scrollTop=log.scrollHeight;
+  while(log.children.length>200)log.firstChild.remove();}
+
+/* ---------------- clock ---------------- */
+setInterval(()=>{$("clockLbl").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});},1000);
+
+/* ---------------- simulator ---------------- */
+const Sim=(()=>{
+  const cal={adcCcw:180,adcCw:3920,ccwAz:180,travel:450,invert:false,model:"g450adc",
+    ccwSet:true,cwSet:true,feedback:"rheostat",curveRatio:0.94};
+  let trav=213,tgt=null,mov=0,jogging=0,up=8*3600+34*60,aux=[false,false,false,false],fault="",ant=0;
+  let st="idle",jogT=0;
+  const cfg={wifi:{ssid:"ShackNet",pass:"",host:"rotor",dhcp:true,ip:"",gw:"",mask:"",dns:""},
+    station:{call:"QX7ABC",grid:"EM48"},cal,
+    motion:{deadband:2,coast:1,soft:2,maxRun:90,stall:5,revMs:600,dirMs:150,retry:2},
+    aux:[{en:true,name:"20m"},{en:true,name:"15m"},{en:true,name:"10m"},{en:true,name:"6m"}],
+    hw:{adcPin:4,buzzer:true,head:"off",sw:"antsw",antPorts:4},
+    ui:{clickGo:true,parkEnabled:false,parkAz:0,theme:"amber",accent:"#f0a63c"},
+    presets:[{n:"EU",az:43},{n:"JA",az:321},{n:"VK",az:256},{n:"Carib",az:127}],
+    sec:{pinSet:false,locked:false}};
+  const azOf=t=>norm(cal.ccwAz+t);
+  const adcOf=t=>{const x=clamp(t/cal.travel,0,1),k=cal.curveRatio??0.94,y=cal.feedback==="rheostat"?(k+1)*x/(k+x):x;
+    return Math.round(cal.adcCcw+(cal.adcCw-cal.adcCcw)*y);};
+  function emitState(){onState({t:"state",az:azOf(trav),tgt,trav,mov,st,fault,
+    aux:aux.map(x=>x?1:0),adc:adcOf(trav),
+    rssi:-52,heap:214000,up,ip:"192.168.4.87",host:"rotor",ap:false,cs:cfg.station.call,
+    ver:DEMO_VER,clients:1,head:cfg.hw.head||"off",heads:0,sw:"antsw",ant,locked:!!cfg.sec.locked,
+    cal:{ccwAz:cal.ccwAz,travel:cal.travel,ready:true,feedback:cal.feedback}});}
+  function evt(m){pushEvt(up,m);}
+  function tick(){up+=.1;
+    if(st==="fault"){emitState();return;}
+    if(jogging){if(performance.now()-jogT>900)jogging=0;
+      else{mov=jogging;trav=clamp(trav+mov*0.75,2,cal.travel-2);}}
+    else if(tgt!=null){
+      const cands=[norm(tgt-cal.ccwAz),norm(tgt-cal.ccwAz)+360].filter(t=>t>=2&&t<=cal.travel-2);
+      if(!cands.length){tgt=null;mov=0;}
+      else{const dest=cands.reduce((a,b)=>Math.abs(b-trav)<Math.abs(a-trav)?b:a);
+        const err=dest-trav;
+        if(Math.abs(err)<=1){mov=0;st="idle";evt("On target "+Math.round(azOf(trav))+"°");tgt=null;}
+        else{mov=err>0?1:-1;trav+=mov*Math.min(.75,Math.abs(err));st="move";}}}
+    else mov=0;
+    if(!jogging&&tgt==null&&st==="move")st="idle";
+    emitState();}
+  return{
+    start(){loadCfg(JSON.parse(JSON.stringify(cfg)));emitState();
+      evt("MERIDIAN v"+DEMO_VER+" started (demo)");evt("Wi-Fi connected · 192.168.4.87");
+      setInterval(tick,100);},
+    cmd(o){
+      if(cfg.sec.locked&&(o.c==="goto"||o.c==="park"||(o.c==="jog"&&o.on))){evt("Motor command rejected — control lock is on");return;}
+      if(o.c==="goto"){tgt=o.az;st="move";evt("Rotate to "+o.az+"° ("+cardOf(o.az)+")");}
+      else if(o.c==="stop"){tgt=null;jogging=0;mov=0;
+        if(st==="fault"){}else{st="idle";evt("STOP");}}
+      else if(o.c==="jog"){if(o.on){jogging=o.d;jogT=performance.now();st="move";}
+        else{jogging=0;mov=0;st="idle";}}
+      else if(o.c==="ant"){const profile=Number(cfg.hw.antPorts)||4;
+        if(profile===1){ant=o.p===2?2:1;aux[0]=ant===2;}
+        else{ant=o.p||0;for(let i=0;i<profile;i++)aux[i]=i+1===ant;}
+        evt(ant?"Antenna "+ant+" ("+antName(ant)+")":"Antenna: all off");}
+      else if(o.c==="aux"&&((Number(cfg.hw.antPorts)===2&&o.i>=2)||(Number(cfg.hw.antPorts)===1&&o.i>=1))&&o.i<=3){
+        const ab=Number(cfg.hw.antPorts)===1,nameIdx=ab?o.i+1:o.i,accNum=ab?o.i:o.i-1;aux[o.i]=!!o.on;
+        evt(outputName(nameIdx,"ACC "+accNum)+": "+(o.on?"on":"off"));}
+      else if(o.c==="park"){if(!cfg.ui.parkEnabled)return;tgt=cfg.ui.parkAz;st="move";evt("Parking at "+cfg.ui.parkAz+"°");}
+      else if(o.c==="clear"){fault="";st="idle";evt("Fault cleared");}},
+    api(path,opt){
+      if(path==="/api/scan")return Promise.resolve({nets:[
+        {ssid:"ShackNet",rssi:-48,sec:1},{ssid:"HomeWiFi-5G",rssi:-62,sec:1},{ssid:"CoffeeShop",rssi:-77,sec:1}]});
+      if(path==="/api/cal"){const raw=adcOf(trav);
+        return Promise.resolve({raw});}
+      if(path==="/api/login")return Promise.resolve({token:"demo"});
+      if(path==="/api/lock"){const b=JSON.parse(opt.body);cfg.sec.locked=!!b.locked;
+        if(cfg.sec.locked){tgt=null;jogging=0;mov=0;st="idle";}emitState();return Promise.resolve({ok:1,locked:cfg.sec.locked});}
+      if(path==="/api/settings"&&opt.method==="POST"){
+        try{const b=JSON.parse(opt.body);
+          for(const k in b){if(k==="presets")cfg.presets=b[k];
+            else if(typeof b[k]==="object"&&!Array.isArray(b[k]))Object.assign(cfg[k]=cfg[k]||{},b[k]);
+            else cfg[k]=b[k];}
+          loadCfg(JSON.parse(JSON.stringify(cfg)));}catch(e){}
+        return Promise.resolve({ok:1});}
+      return Promise.resolve({ok:1});}
+  };})();
+
+/* ---------------- boot ---------------- */
+let installPrompt=null;
+addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();installPrompt=e;$("installBtn").style.display="inline-flex";
+});
+$("installBtn").onclick=async()=>{
+  if(!installPrompt)return;
+  installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;
+  $("installBtn").style.display="none";
+};
+addEventListener("appinstalled",()=>{installPrompt=null;$("installBtn").style.display="none";});
+if("serviceWorker" in navigator&&(isSecureContext||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+  addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+}
+async function fetchCfg(){if(SIM)return;
+  try{const c=await api("/api/settings");loadCfg(c);}catch(e){}}
+buildDial();buildDiag();buildAnt();requestAnimationFrame(tickDial);
+connect();fetchCfg();
+</script>
+</body>
+</html>

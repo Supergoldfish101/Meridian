@@ -1,0 +1,104 @@
+<svg id="dgConn" viewBox="0 0 1000 690" xmlns="http://www.w3.org/2000/svg" font-family="Consolas,Menlo,monospace" role="img" aria-label="Connection diagram: 24 volt supply, relay board and Yaesu G-450ADC">
+        <rect width="1000" height="690" rx="12" fill="#0d0f12"/>
+        <style>
+          #dgConn .blk{fill:#15181d;stroke:#333b47}
+          #dgConn .term{fill:#0a0c0f;stroke:#4a5464}
+          #dgConn .sym{fill:#0a0c0f;stroke:#dde2ea;stroke-width:1.6}
+          #dgConn .ttl{fill:#dde2ea;font-size:15px;font-weight:bold;letter-spacing:1px}
+          #dgConn .lbl{fill:#dde2ea;font-size:13px}
+          #dgConn .sm{fill:#98a2b1;font-size:12px}
+          #dgConn .w{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+        </style>
+
+        <!-- supply -->
+        <rect class="blk" x="20" y="60" width="160" height="330" rx="10"/>
+        <text class="ttl" x="36" y="212">24 V DC</text>
+        <text class="ttl" x="36" y="232">SUPPLY</text>
+        <text class="sm" x="36" y="252">motor + board</text>
+        <rect class="term" x="136" y="92" width="44" height="26"/><text class="lbl" x="158" y="110" text-anchor="middle">+</text>
+        <rect class="term" x="136" y="337" width="44" height="26"/><text class="lbl" x="158" y="355" text-anchor="middle">−</text>
+
+        <!-- board -->
+        <rect class="blk" x="390" y="30" width="250" height="630" rx="10"/>
+        <text class="ttl" x="515" y="58" text-anchor="middle">RELAY BOARD</text>
+        <rect class="term" x="390" y="92" width="50" height="26"/><text class="lbl" x="415" y="110" text-anchor="middle">NO</text>
+        <rect class="term" x="390" y="132" width="50" height="26"/><text class="lbl" x="415" y="150" text-anchor="middle">NC</text>
+        <text class="lbl" x="515" y="124" text-anchor="middle">CH1</text><text class="sm" x="515" y="141" text-anchor="middle">CW relay</text>
+        <rect class="term" x="590" y="112" width="50" height="26"/><text class="lbl" x="615" y="130" text-anchor="middle">COM</text>
+
+        <rect class="term" x="390" y="192" width="50" height="26"/><text class="lbl" x="415" y="210" text-anchor="middle">NO</text>
+        <rect class="term" x="390" y="232" width="50" height="26"/><text class="lbl" x="415" y="250" text-anchor="middle">NC</text>
+        <text class="lbl" x="515" y="224" text-anchor="middle">CH2</text><text class="sm" x="515" y="241" text-anchor="middle">CCW relay</text>
+        <rect class="term" x="590" y="212" width="50" height="26"/><text class="lbl" x="615" y="230" text-anchor="middle">COM</text>
+
+        <rect class="term" x="390" y="297" width="50" height="26"/><text class="lbl" x="415" y="315" text-anchor="middle">VIN+</text>
+        <rect class="term" x="390" y="337" width="50" height="26"/><text class="lbl" x="415" y="355" text-anchor="middle">VIN−</text>
+        <text class="sm" x="450" y="334">board power</text>
+
+        <rect class="term" x="590" y="367" width="50" height="26"/><text class="lbl" x="615" y="385" text-anchor="middle">3V3</text>
+        <rect class="term" x="590" y="437" width="50" height="26"/><text class="lbl" x="615" y="455" text-anchor="middle">IO4</text>
+        <rect class="term" x="590" y="507" width="50" height="26"/><text class="lbl" x="615" y="525" text-anchor="middle">GND</text>
+        <text class="lbl" x="580" y="448" text-anchor="end">40-pin header</text><text class="sm" x="580" y="465" text-anchor="end">heading sensor</text>
+
+        <path d="M390 566 H640" stroke="#333b47"/>
+        <text class="lbl" x="515" y="600" text-anchor="middle">CH3 – CH6</text>
+        <text class="sm" x="515" y="619" text-anchor="middle">dry contacts, COM / NO / NC</text>
+
+        <!-- rotator -->
+        <rect class="blk" x="800" y="60" width="180" height="500" rx="10"/>
+        <text class="ttl" x="818" y="88">YAESU G-450ADC</text>
+        <rect class="term" x="800" y="112" width="54" height="26"/><text class="lbl" x="827" y="130" text-anchor="middle">pin 4</text><text class="sm" x="864" y="130">motor A</text>
+        <rect class="term" x="800" y="212" width="54" height="26"/><text class="lbl" x="827" y="230" text-anchor="middle">pin 5</text><text class="sm" x="864" y="230">motor B</text>
+        <rect class="term" x="800" y="437" width="54" height="26"/><text class="lbl" x="827" y="455" text-anchor="middle">pin 2</text><text class="sm" x="864" y="455">position pot</text>
+        <rect class="term" x="800" y="507" width="54" height="26"/><text class="lbl" x="827" y="525" text-anchor="middle">pin 3</text><text class="sm" x="864" y="525">pot return</text>
+        <text class="sm" x="818" y="330">pins 1 and 6:</text><text class="sm" x="818" y="347">not used</text>
+
+        <!-- loads -->
+        <rect class="blk" x="740" y="584" width="240" height="76" rx="10"/>
+        <text class="ttl" x="756" y="610">CONFIGURABLE LOADS</text>
+        <text class="sm" x="756" y="630">antenna switch, accessories</text>
+        <text class="sm" x="756" y="647">wire for the chosen profile</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 6" d="M640 622 H740"/>
+
+        <!-- 24 V+ -->
+        <path class="w" stroke="#e5484d" d="M180 105 H206 M246 105 H390"/>
+        <rect x="206" y="97" width="40" height="16" rx="8" fill="#0a0c0f" stroke="#e5484d" stroke-width="1.8"/>
+        <path d="M212 105 H240" stroke="#e5484d" stroke-width="1.8"/>
+        <text x="226" y="88" fill="#ff6b6e" font-size="13" text-anchor="middle">fuse 3–5 A</text>
+        <path class="w" stroke="#e5484d" d="M290 105 V310 M290 205 H332 A8 8 0 0 1 348 205 H390 M290 310 H332 A8 8 0 0 1 348 310 H390"/>
+        <circle cx="290" cy="105" r="4" fill="#e5484d"/><circle cx="290" cy="205" r="4" fill="#e5484d"/>
+        <text x="282" y="172" fill="#ff6b6e" font-size="13" text-anchor="end">24 V+</text>
+
+        <!-- 24 V- -->
+        <path class="w" stroke="#98a2b1" d="M180 350 H390 M340 350 V145 H390 M340 245 H390"/>
+        <circle cx="340" cy="350" r="4" fill="#98a2b1"/><circle cx="340" cy="245" r="4" fill="#98a2b1"/>
+        <text x="240" y="369" fill="#98a2b1" font-size="13" text-anchor="middle">24 V−</text>
+
+        <!-- motor -->
+        <path class="w" stroke="#5aa9e6" d="M640 125 H800"/>
+        <path class="w" stroke="#f0a63c" d="M640 225 H800"/>
+        <text x="720" y="115" fill="#5aa9e6" font-size="13" text-anchor="middle">CH1 COM → pin 4</text>
+        <text x="720" y="215" fill="#f0a63c" font-size="13" text-anchor="middle">CH2 COM → pin 5</text>
+
+        <!-- feedback -->
+        <path class="w" stroke="#3ecf8e" d="M640 380 H680 M726 380 H766 V450"/>
+        <rect class="sym" x="680" y="373" width="46" height="14"/>
+        <text x="703" y="364" fill="#3ecf8e" font-size="13" text-anchor="middle">470 Ω</text>
+        <path class="w" stroke="#dde2ea" d="M640 450 H690 M736 450 H800"/>
+        <rect class="sym" x="690" y="443" width="46" height="14"/>
+        <text x="713" y="434" fill="#dde2ea" font-size="13" text-anchor="middle">1 kΩ</text>
+        <circle cx="766" cy="450" r="4" fill="#3ecf8e"/>
+        <path class="w" stroke="#98a2b1" d="M640 520 H800"/>
+        <path stroke="#dde2ea" stroke-width="2" fill="none" d="M662 450 V481 M662 489 V520"/>
+        <path stroke="#dde2ea" stroke-width="2.6" d="M650 481 H674 M650 489 H674"/>
+        <circle cx="662" cy="450" r="4" fill="#dde2ea"/><circle cx="662" cy="520" r="4" fill="#98a2b1"/>
+        <text x="680" y="490" fill="#dde2ea" font-size="12">100 nF · IO4 SIDE</text>
+
+        <!-- notes -->
+        <text class="sm" x="20" y="440">Terminals are grouped by job, not by</text>
+        <text class="sm" x="20" y="458">where they sit on the board. Follow</text>
+        <text class="sm" x="20" y="476">the labels printed on the board.</text>
+        <text class="sm" x="20" y="512">A bump where wires cross means</text>
+        <text class="sm" x="20" y="530">they do not touch. A dot means</text>
+        <text class="sm" x="20" y="548">they are joined.</text>
+      </svg>

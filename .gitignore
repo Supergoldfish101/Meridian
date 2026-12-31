@@ -1,0 +1,9 @@
+.pio/
+.vscode/
+.claude/
+__pycache__/
+*.pyc
+.env
+.env.*
+Thumbs.db
+dist/

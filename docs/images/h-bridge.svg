@@ -1,0 +1,57 @@
+<svg id="dgBridge" viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg" font-family="Consolas,Menlo,monospace" role="img" aria-label="Motor H-bridge: CH1 and CH2 relay contacts at rest">
+        <rect width="980" height="330" rx="12" fill="#0d0f12"/>
+        <style>
+          #dgBridge .blk{fill:#15181d;stroke:#333b47}
+          #dgBridge .term{fill:#0a0c0f;stroke:#4a5464}
+          #dgBridge .ttl{fill:#dde2ea;font-size:15px;font-weight:bold;letter-spacing:1px}
+          #dgBridge .lbl{fill:#dde2ea;font-size:13px}
+          #dgBridge .sm{fill:#98a2b1;font-size:12px}
+          #dgBridge .w{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+        </style>
+        <text class="ttl" x="24" y="28">MOTOR H-BRIDGE</text>
+        <text class="sm" x="170" y="28">shown at rest: both relays off, COM touching NC</text>
+
+        <path class="w" stroke="#e5484d" d="M90 62 H560"/>
+        <text x="24" y="67" fill="#ff6b6e" font-size="14">24 V+</text>
+        <path class="w" stroke="#98a2b1" d="M90 296 H560"/>
+        <text x="24" y="301" fill="#98a2b1" font-size="14">24 V−</text>
+
+        <!-- CH1 -->
+        <path class="w" stroke="#e5484d" d="M180 62 V90"/>
+        <rect class="term" x="150" y="90" width="60" height="26"/><text class="lbl" x="180" y="108" text-anchor="middle">NO</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 5" d="M180 116 V166"/>
+        <rect class="term" x="150" y="166" width="60" height="26"/><text class="lbl" x="180" y="184" text-anchor="middle">COM</text>
+        <path class="w" stroke="#dde2ea" d="M180 192 V242"/>
+        <rect class="term" x="150" y="242" width="60" height="26"/><text class="lbl" x="180" y="260" text-anchor="middle">NC</text>
+        <path class="w" stroke="#98a2b1" d="M180 268 V296"/>
+        <text class="lbl" x="222" y="103">CH1</text><text class="sm" x="222" y="119">on = CW</text>
+
+        <!-- CH2 -->
+        <path class="w" stroke="#e5484d" d="M470 62 V90"/>
+        <rect class="term" x="440" y="90" width="60" height="26"/><text class="lbl" x="470" y="108" text-anchor="middle">NO</text>
+        <path class="w" stroke="#5f6a79" stroke-dasharray="4 5" d="M470 116 V166"/>
+        <rect class="term" x="440" y="166" width="60" height="26"/><text class="lbl" x="470" y="184" text-anchor="middle">COM</text>
+        <path class="w" stroke="#dde2ea" d="M470 192 V242"/>
+        <rect class="term" x="440" y="242" width="60" height="26"/><text class="lbl" x="470" y="260" text-anchor="middle">NC</text>
+        <path class="w" stroke="#98a2b1" d="M470 268 V296"/>
+        <text class="lbl" x="512" y="103">CH2</text><text class="sm" x="512" y="119">on = CCW</text>
+
+        <!-- motor -->
+        <path class="w" stroke="#5aa9e6" d="M210 179 H280"/>
+        <path class="w" stroke="#f0a63c" d="M370 179 H440"/>
+        <rect class="blk" x="280" y="160" width="90" height="38" rx="8"/>
+        <text class="lbl" x="325" y="184" text-anchor="middle">MOTOR</text>
+        <text x="245" y="170" fill="#5aa9e6" font-size="13" text-anchor="middle">pin 4</text>
+        <text x="405" y="170" fill="#f0a63c" font-size="13" text-anchor="middle">pin 5</text>
+
+        <rect class="blk" x="620" y="48" width="336" height="262" rx="10"/>
+        <text class="ttl" x="642" y="78">RELAY STATES</text>
+        <text class="lbl" x="642" y="110">Stopped: both off</text>
+        <text class="sm" x="642" y="128">pin 4 = −   pin 5 = −   (braked)</text>
+        <text class="lbl" x="642" y="160">Clockwise: CH1 on, CH2 off</text>
+        <text class="sm" x="642" y="178">pin 4 = +   pin 5 = −</text>
+        <text class="lbl" x="642" y="210">Counter-clockwise: CH1 off, CH2 on</text>
+        <text class="sm" x="642" y="228">pin 4 = −   pin 5 = +</text>
+        <text class="sm" x="642" y="264">Never both on. The firmware releases</text>
+        <text class="sm" x="642" y="282">both and waits before it reverses.</text>
+      </svg>
