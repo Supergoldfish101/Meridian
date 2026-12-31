@@ -79,7 +79,7 @@ A backup restores the PIN it was made with. If that's the PIN you've forgotten, 
 
 Unplug the 24 V supply and connect USB. Then use one of these.
 
-**With the reset file.** Download the file with `reset-settings` in its name from the [Releases page](https://github.com/Supergoldfish101/RotatorControl/releases) into the same folder as `esptool.exe`. Change `COM5` to your port and run:
+**With the reset file.** Download the file with `reset-settings` in its name from the [Releases page](https://github.com/Supergoldfish101/Meridian/releases) into the same folder as `esptool.exe`. Change `COM5` to your port and run:
 
 ```powershell
 .\esptool.exe --chip esp32s3 --port COM5 --baud 115200 --no-stub write-flash 0x670000 meridian-garage-reset-settings-0x670000.bin
@@ -116,7 +116,7 @@ Then run `flash.bat`. This command can't use the `--no-stub` option, so on some 
 
 ## Asking for help
 
-[Open an issue](https://github.com/Supergoldfish101/RotatorControl/issues) and include:
+[Open an issue](https://github.com/Supergoldfish101/Meridian/issues) and include:
 
 - the firmware version, from the bottom of the dashboard
 - your rotator's exact model, and whether its motor is AC or DC

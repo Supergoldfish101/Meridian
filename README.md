@@ -124,7 +124,7 @@ To make a release:
 
 ## Help
 
-Start with [Troubleshooting](docs/TROUBLESHOOTING.md). If that doesn't solve it, [open an issue](https://github.com/Supergoldfish101/RotatorControl/issues). Please don't attach a settings backup.
+Start with [Troubleshooting](docs/TROUBLESHOOTING.md). If that doesn't solve it, [open an issue](https://github.com/Supergoldfish101/Meridian/issues). Please don't attach a settings backup.
 
 ## Licence and credits
 

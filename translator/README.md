@@ -30,7 +30,7 @@ You don't need to open the Yaesu control box.
 
 Do this with only the USB cable connected.
 
-**With the ready-made file.** Download the file with `translator` in its name from the [Releases page](https://github.com/Supergoldfish101/RotatorControl/releases). Set up esptool as described in the [Build guide](../docs/BUILD-GUIDE.md#option-a-use-the-ready-made-file), then run this with your own port number:
+**With the ready-made file.** Download the file with `translator` in its name from the [Releases page](https://github.com/Supergoldfish101/Meridian/releases). Set up esptool as described in the [Build guide](../docs/BUILD-GUIDE.md#option-a-use-the-ready-made-file), then run this with your own port number:
 
 ```powershell
 .\esptool.exe --chip esp32c3 --port COM5 --baud 115200 --no-stub write-flash 0x0 meridian-translator-v1.2.0-full.bin

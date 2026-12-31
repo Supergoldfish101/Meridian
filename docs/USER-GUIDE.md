@@ -75,7 +75,7 @@ Your phone has to be on your home Wi-Fi, or connected to it through a VPN.
 
 ## Update the firmware
 
-1. Download the file ending in **`-update.bin`** from the [Releases page](https://github.com/Supergoldfish101/RotatorControl/releases). Don't use the `-full.bin` file here. If you build it yourself, use the `firmware.bin` that `build.bat` creates.
+1. Download the file ending in **`-update.bin`** from the [Releases page](https://github.com/Supergoldfish101/Meridian/releases). Don't use the `-full.bin` file here. If you build it yourself, use the `firmware.bin` that `build.bat` creates.
 2. In **Settings → System**, choose the file and press **Flash firmware**.
 3. Wait for the controller to restart.
 

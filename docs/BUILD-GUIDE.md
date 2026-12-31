@@ -108,7 +108,7 @@ There are two ways to install. Option A is easier. Option B is for people who wa
 
 ### Option A: use the ready-made file
 
-1. Open the [Releases page](https://github.com/Supergoldfish101/RotatorControl/releases) and download the file whose name ends in **`-full.bin`** and contains `garage`.
+1. Open the [Releases page](https://github.com/Supergoldfish101/Meridian/releases) and download the file whose name ends in **`-full.bin`** and contains `garage`.
 2. Download [esptool from Espressif](https://github.com/espressif/esptool/releases), the company that makes the chip. On Windows choose the file ending in `windows-amd64.zip` and unzip it.
 3. Put the `.bin` file in the same folder as `esptool.exe`.
 4. Connect the board to the computer with the USB-C cable.
